@@ -18,6 +18,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -26,6 +27,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
+import com.github.skydoves.colorpicker.compose.HsvColorPicker
+import com.github.skydoves.colorpicker.compose.rememberColorPickerController
 import com.example.countdown.data.AppDatabase
 import com.example.countdown.ui.CountdownTheme
 import com.example.countdown.ui.CountdownCard
@@ -54,14 +57,6 @@ class WidgetConfigActivity : ComponentActivity() {
         val existingConfig = WidgetPrefs.getConfig(this, appWidgetId)
         val isInitialConfiguration = intent?.action == AppWidgetManager.ACTION_APPWIDGET_CONFIGURE
 
-        val palette = listOf(
-            Color(0xFF264653), // Teal
-            Color(0xFFE9C46A), // Gold
-            Color(0xFFF4A261), // Orange
-            Color(0xFFDC3545), // Red
-            Color(0xFFDAD7CD)  // Sage
-        )
-
         setContent {
             val dao = remember { AppDatabase.getInstance(this).countdownDao() }
             val countdowns by dao.getAllCountdowns().collectAsState(initial = emptyList())
@@ -70,8 +65,9 @@ class WidgetConfigActivity : ComponentActivity() {
             var editingCountdown by remember { mutableStateOf<com.example.countdown.data.CountdownEntity?>(null) }
             var excludeSkipped by remember { mutableStateOf(existingConfig?.excludeSkippedDays ?: true) }
             var selectedColor by remember {
-                mutableStateOf(palette.firstOrNull { it.toArgb() == existingConfig?.colorArgb } ?: palette.first())
+                mutableStateOf(existingConfig?.colorArgb?.let(::Color) ?: Color(0xFF264653))
             }
+            var colorPickerOpen by remember { mutableStateOf(false) }
 
             LaunchedEffect(countdowns) {
                 if (countdowns.isNotEmpty() && countdowns.none { it.id == selectedId }) {
@@ -164,23 +160,58 @@ class WidgetConfigActivity : ComponentActivity() {
                             Text("Exclude Skipped Days", modifier = Modifier.clickable { excludeSkipped = true })
                         }
 
-                        // 3. Color Picker
                         Text("Accent Color", style = MaterialTheme.typography.titleMedium)
-                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            palette.forEach { color ->
-                                Box(
-                                    modifier = Modifier
-                                        .size(40.dp)
-                                        .clip(CircleShape)
-                                        .background(color)
-                                        .border(
-                                            width = if (selectedColor == color) 3.dp else 0.dp,
-                                            color = MaterialTheme.colorScheme.onSurface,
-                                            shape = CircleShape
-                                        )
-                                        .clickable { selectedColor = color }
+                        Box(
+                            modifier = Modifier
+                                .size(48.dp)
+                                .clip(CircleShape)
+                                .background(selectedColor)
+                                .border(2.dp, MaterialTheme.colorScheme.onSurface, CircleShape)
+                        ) {
+                            IconButton(
+                                onClick = { colorPickerOpen = true },
+                                modifier = Modifier.fillMaxSize()
+                            ) {
+                                Icon(
+                                    Icons.Default.Edit,
+                                    contentDescription = "Choose accent color",
+                                    tint = Color.White
                                 )
                             }
+                        }
+
+                        if (colorPickerOpen) {
+                            val pickerController = rememberColorPickerController()
+                            var pickerColor by remember(colorPickerOpen) {
+                                mutableStateOf(selectedColor)
+                            }
+                            AlertDialog(
+                                onDismissRequest = { colorPickerOpen = false },
+                                title = { Text("Choose Accent Color") },
+                                text = {
+                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Box(
+                                            Modifier.fillMaxWidth().height(36.dp)
+                                                .clip(CircleShape).background(pickerColor)
+                                        )
+                                        HsvColorPicker(
+                                            modifier = Modifier.fillMaxWidth().height(240.dp),
+                                            controller = pickerController,
+                                            initialColor = selectedColor,
+                                            onColorChanged = { pickerColor = it.color }
+                                        )
+                                    }
+                                },
+                                confirmButton = {
+                                    TextButton(onClick = {
+                                        selectedColor = pickerColor
+                                        colorPickerOpen = false
+                                    }) { Text("Choose") }
+                                },
+                                dismissButton = {
+                                    TextButton(onClick = { colorPickerOpen = false }) { Text("Cancel") }
+                                }
+                            )
                         }
 
                         Button(
