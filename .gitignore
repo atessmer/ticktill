@@ -1,0 +1,23 @@
+# Gradle and Android build outputs
+.gradle/
+.kotlin/
+**/build/
+
+# Local Android SDK configuration
+local.properties
+
+# IDE files
+.idea/
+*.iml
+.DS_Store
+
+# VIM files
+*.swp
+*.swo
+
+# Local signing credentials
+*.jks
+*.keystore
+
+# JVM crash dumps
+*.hprof
