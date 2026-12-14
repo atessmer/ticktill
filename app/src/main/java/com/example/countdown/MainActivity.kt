@@ -12,6 +12,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.countdown.data.CountdownEntity
 import com.example.countdown.ui.CountdownEditorScreen
 import com.example.countdown.ui.CountdownListScreen
+import com.example.countdown.ui.CountdownTheme
 import com.example.countdown.ui.CountdownViewModel
 
 class MainActivity : ComponentActivity() {
@@ -20,8 +21,8 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
 
         setContent {
-            MaterialTheme {
-                Surface {
+            CountdownTheme {
+                Surface(color = MaterialTheme.colorScheme.background) {
                     CountdownApp()
                 }
             }

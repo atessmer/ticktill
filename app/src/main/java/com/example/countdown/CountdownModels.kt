@@ -9,6 +9,9 @@ import kotlinx.serialization.json.Json
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
+
+private val dateFormat = DateTimeFormatter.ofPattern("MM/dd/yyyy")
 
 @Serializable
 data class SkipDateRange(
@@ -29,7 +32,10 @@ data class CountdownEntity(
     val endDateTime: LocalDateTime,
     val skippedDaysOfWeek: Set<DayOfWeek> = emptySet(),
     val skippedDateRanges: List<SkipDateRange> = emptyList()
-)
+) {
+    fun formatStartDate(): String = startDateTime.toLocalDate().format(dateFormat)
+    fun formatEndDate(): String = endDateTime.toLocalDate().format(dateFormat)
+}
 
 class Converters {
     private val json = Json { ignoreUnknownKeys = true }

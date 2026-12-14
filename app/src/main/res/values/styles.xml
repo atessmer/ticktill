@@ -1,9 +1,9 @@
 <resources>
     <style name="Theme.Countdown" parent="android:style/Theme.Material.Light.NoActionBar">
         <item name="android:fontFamily">sans</item>
-        <item name="android:colorAccent">#6750A4</item>
-        <item name="android:navigationBarColor">#FFFBFE</item>
-        <item name="android:statusBarColor">#FFFBFE</item>
+        <item name="android:colorAccent">#264653</item>
+        <item name="android:navigationBarColor">#FCE3D0</item>
+        <item name="android:statusBarColor">#FCE3D0</item>
         <item name="android:windowLightStatusBar">true</item>
     </style>
 </resources>

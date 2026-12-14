@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
 import com.example.countdown.data.AppDatabase
+import com.example.countdown.ui.CountdownTheme
 import kotlinx.coroutines.launch
 
 class WidgetConfigActivity : ComponentActivity() {
@@ -45,11 +46,11 @@ class WidgetConfigActivity : ComponentActivity() {
         val isInitialConfiguration = intent?.action == AppWidgetManager.ACTION_APPWIDGET_CONFIGURE
 
         val palette = listOf(
-            Color(0xFFD0BCFF), // Purple
-            Color(0xFF4FD8EB), // Cyan
-            Color(0xFF7ADC77), // Green
-            Color(0xFFFFB77C), // Orange
-            Color(0xFFFFB4AB)  // Coral
+            Color(0xFF264653), // Teal
+            Color(0xFFE9C46A), // Gold
+            Color(0xFFF4A261), // Orange
+            Color(0xFFDC3545), // Red
+            Color(0xFFDAD7CD)  // Sage
         )
 
         setContent {
@@ -68,7 +69,7 @@ class WidgetConfigActivity : ComponentActivity() {
                 }
             }
 
-            MaterialTheme {
+            CountdownTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     Column(
                         modifier = Modifier
@@ -124,6 +125,10 @@ class WidgetConfigActivity : ComponentActivity() {
                         Spacer(Modifier.weight(1f))
 
                         Button(
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.secondary,
+                                contentColor = MaterialTheme.colorScheme.onSecondary
+                            ),
                             enabled = selectedId != null && countdowns.any { it.id == selectedId },
                             modifier = Modifier.fillMaxWidth(),
                             onClick = {

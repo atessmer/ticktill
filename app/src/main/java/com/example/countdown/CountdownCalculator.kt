@@ -6,6 +6,7 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 
+
 data class TimeBreakdown(
     val totalDuration: Duration,
     val days: Long,
@@ -13,8 +14,9 @@ data class TimeBreakdown(
     val minutes: Long,
     val seconds: Long
 ) {
-    fun formatCompact(): String = "${days}d ${hours}h ${minutes}m"
-    fun formatFull(): String = "${days}d ${hours}h ${minutes}m ${seconds}s"
+    private fun zeroPad(number: Long): String = "${number.toString().padStart(2, '0')}"
+    fun formatCompact(): String = "${days} Days ${zeroPad(hours)}:${zeroPad(minutes)}"
+    fun formatFull(): String = "${days} Days ${zeroPad(hours)}:${zeroPad(minutes)}:${zeroPad(seconds)}"
 }
 
 data class CountdownStatus(

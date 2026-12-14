@@ -1,8 +1,14 @@
 package com.example.countdown.ui
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -11,8 +17,16 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathMeasure
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.example.countdown.R
 import com.example.countdown.data.CountdownEntity
 import com.example.countdown.data.SkipDateRange
 import com.example.countdown.domain.CountdownCalculator
@@ -27,11 +41,22 @@ fun CountdownListScreen(
 ) {
     val countdowns by viewModel.countdowns.collectAsState()
     val now by viewModel.currentTime.collectAsState()
+    val appName = stringResource(R.string.app_name)
 
     Scaffold(
-        topBar = { TopAppBar(title = { Text("Countdowns") }) },
+        containerColor = MaterialTheme.colorScheme.surface,
+        topBar = { TopAppBar(
+            title = { Text(appName) },
+            colors = TopAppBarDefaults.topAppBarColors(
+                titleContentColor = MaterialTheme.colorScheme.primary
+            ),
+        ) },
         floatingActionButton = {
-            FloatingActionButton(onClick = { onEdit(null) }) {
+            FloatingActionButton(
+                onClick = { onEdit(null) },
+                containerColor = MaterialTheme.colorScheme.secondary,
+                contentColor = MaterialTheme.colorScheme.onSecondary
+            ) {
                 Icon(Icons.Default.Add, contentDescription = "New Countdown")
             }
         }
@@ -52,8 +77,8 @@ fun CountdownListScreen(
                 )
             }
         }
+        }
     }
-}
 
 @Composable
 fun CountdownCard(
@@ -64,18 +89,51 @@ fun CountdownCard(
     onDelete: () -> Unit
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
+    val animatedProgress = remember { Animatable(0f) }
 
-    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    LaunchedEffect(status.workingProgress) {
+        animatedProgress.animateTo(
+            targetValue = status.workingProgress,
+            animationSpec = tween(durationMillis = 1000)
+        )
+    }
+
+    val cardShape = RoundedCornerShape(16.dp)
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .shadow(6.dp, cardShape)
+            .clip(cardShape)
+            .background(MaterialTheme.colorScheme.background)
+    ) {
+        ProgressBorder(
+            progress = animatedProgress.value,
+            modifier = Modifier.matchParentSize()
+        )
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = entity.name,
                     style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Medium,
                     modifier = Modifier.weight(1f)
                 )
                 Box {
-                    IconButton(onClick = { menuExpanded = true }) {
-                        Icon(Icons.Default.MoreVert, contentDescription = "Options")
+                    FilledIconButton(
+                        onClick = { menuExpanded = true },
+                        shape = RoundedCornerShape(12.dp),
+                        colors = IconButtonDefaults.filledIconButtonColors(
+                            containerColor = MaterialTheme.colorScheme.secondary,
+                            contentColor = MaterialTheme.colorScheme.primary,
+                        )
+                    ) {
+                        Icon(
+                            Icons.Default.MoreVert,
+                            contentDescription = "Options",
+                        )
                     }
                     DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
                         DropdownMenuItem(
@@ -87,7 +145,12 @@ fun CountdownCard(
                             onClick = { menuExpanded = false; onDuplicate() }
                         )
                         DropdownMenuItem(
-                            text = { Text("Delete") },
+                            text = {
+                                Text(
+                                    "Delete",
+                                    color = MaterialTheme.colorScheme.error
+                                )
+                            },
                             onClick = { menuExpanded = false; onDelete() }
                         )
                     }
@@ -96,27 +159,83 @@ fun CountdownCard(
 
             // Wall Clock Time
             Text(
-                text = "Wall Clock: ${status.wallClockRemaining.formatFull()}",
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.Medium
+                text = if (status.isFinished) "Expired" else "${status.wallClockRemaining.formatFull()}",
+                style = MaterialTheme.typography.headlineSmall,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.fillMaxWidth(),
+                textAlign = TextAlign.Center
             )
 
-            // Active Time (Excluding Skipped Days)
-            Text(
-                text = "Active (Excl. Skipped): ${status.workingRemaining.formatFull()}",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.primary
-            )
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Target Date:",
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Medium,
+                    )
+                    Text(
+                        text = "${entity.formatEndDate()}",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Working Days:",
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Medium,
+                    )
+                    Text(
+                        text = "${status.workingRemaining.days}",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+            }
+        }
+    }
+}
 
-            // Progress Bar
-            LinearProgressIndicator(
-                progress = { status.workingProgress },
-                modifier = Modifier.fillMaxWidth().height(8.dp),
-            )
-            Text(
-                text = "${(status.workingProgress * 100).toInt()}% complete",
-                style = MaterialTheme.typography.labelSmall
-            )
+@Composable
+private fun ProgressBorder(progress: Float, modifier: Modifier = Modifier) {
+    val progressColor = MaterialTheme.colorScheme.primary
+
+    Canvas(modifier = modifier) {
+        val strokeWidth = 4.dp.toPx()
+        val inset = strokeWidth / 2f
+        val left = inset
+        val top = inset
+        val right = size.width - inset
+        val bottom = size.height - inset
+        val radius = 16.dp.toPx() - inset
+        val center = size.width / 2f
+
+        val outline = Path().apply {
+            moveTo(center, top)
+            lineTo(right - radius, top)
+            quadraticTo(right, top, right, top + radius)
+            lineTo(right, bottom - radius)
+            quadraticTo(right, bottom, right - radius, bottom)
+            lineTo(left + radius, bottom)
+            quadraticTo(left, bottom, left, bottom - radius)
+            lineTo(left, top + radius)
+            quadraticTo(left, top, left + radius, top)
+            lineTo(center, top)
+        }
+
+        val measure = PathMeasure()
+        measure.setPath(outline, forceClosed = false)
+        val endDistance = measure.length * progress.coerceIn(0f, 1f)
+        if (endDistance > 0f) {
+            val progressPath = Path()
+            measure.getSegment(0f, endDistance, progressPath, startWithMoveTo = true)
+            drawPath(progressPath, color = progressColor, style = Stroke(width = strokeWidth))
         }
     }
 }
@@ -141,14 +260,25 @@ fun CountdownEditorScreen(
     val canSave = name.isNotBlank() && isDateValid && areRangesValid
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.surface,
         topBar = {
             TopAppBar(
                 title = { Text(if (existing == null) "New Countdown" else "Edit Countdown") },
                 navigationIcon = {
-                    IconButton(onClick = onCancel) { Icon(Icons.Default.Close, "Cancel") }
+                    IconButton(onClick = onCancel) {
+                        Icon(
+                            Icons.Default.Close,
+                            "Cancel",
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
                 },
                 actions = {
                     TextButton(
+                        colors = ButtonDefaults.textButtonColors(
+                            containerColor = MaterialTheme.colorScheme.secondary,
+                            contentColor = MaterialTheme.colorScheme.secondary
+                        ),
                         enabled = canSave,
                         onClick = {
                             onSave(
@@ -162,7 +292,10 @@ fun CountdownEditorScreen(
                                 )
                             )
                         }
-                    ) { Text("Save") }
+                    ) { Text(
+                        "Save",
+                        color = MaterialTheme.colorScheme.primary,
+                    ) }
                 }
             )
         }
@@ -206,7 +339,10 @@ fun CountdownEditorScreen(
 
             // Days of Week Checkboxes
             Text("Skip Days of the Week", style = MaterialTheme.typography.titleMedium)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+            ) {
                 DayOfWeek.entries.forEach { day ->
                     val checked = day in skippedDays
                     FilterChip(
@@ -214,7 +350,17 @@ fun CountdownEditorScreen(
                         onClick = {
                             skippedDays = if (checked) skippedDays - day else skippedDays + day
                         },
-                        label = { Text(day.name.take(3)) }
+                        label = { Text(day.name.take(3)) },
+                        colors = FilterChipDefaults.filterChipColors(
+                            containerColor = MaterialTheme.colorScheme.surface,
+                            labelColor = MaterialTheme.colorScheme.primary,
+                            selectedContainerColor = MaterialTheme.colorScheme.primary,
+                            selectedLabelColor = MaterialTheme.colorScheme.secondary
+                        ),
+                        border = BorderStroke(
+                            1.dp,
+                            MaterialTheme.colorScheme.primary
+                        )
                     )
                 }
             }
@@ -228,10 +374,20 @@ fun CountdownEditorScreen(
                     style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.weight(1f)
                 )
-                FilledTonalButton(onClick = {
-                    val today = LocalDate.now().toString()
-                    skipRanges = skipRanges + SkipDateRange(name = "Holiday", startDateIso = today, endDateIso = today)
-                }) {
+                FilledTonalButton(
+                    colors = ButtonDefaults.filledTonalButtonColors(
+                        containerColor = MaterialTheme.colorScheme.secondary,
+                        contentColor = MaterialTheme.colorScheme.onSecondary
+                    ),
+                    onClick = {
+                        val today = LocalDate.now().toString()
+                        skipRanges = skipRanges + SkipDateRange(
+                            name = "Holiday",
+                            startDateIso = today,
+                            endDateIso = today
+                        )
+                    }
+                ) {
                     Icon(Icons.Default.Add, contentDescription = null)
                     Spacer(Modifier.width(4.dp))
                     Text("Add Range")
@@ -260,6 +416,7 @@ private fun SkipRangeEditorItem(
     onRemove: () -> Unit
 ) {
     val isRangeValid = !range.endDate.isBefore(range.startDate)
+    val dateFormatter = remember { DateTimeFormatter.ofPattern("MM/dd/yyyy") }
     OutlinedCard(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -273,15 +430,20 @@ private fun SkipRangeEditorItem(
                     Icon(Icons.Default.Delete, contentDescription = "Remove range")
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 DatePickerButton(
-                    label = "Start: ${range.startDateIso}",
+                    label = range.startDate.format(dateFormatter),
                     initialDate = range.startDate,
                     onDateSelected = { onUpdate(range.copy(startDateIso = it.toString())) },
                     modifier = Modifier.weight(1f)
                 )
+                Text(" - ", style = MaterialTheme.typography.labelMedium)
                 DatePickerButton(
-                    label = "End: ${range.endDateIso}",
+                    label = range.endDate.format(dateFormatter),
                     initialDate = range.endDate,
                     onDateSelected = { onUpdate(range.copy(endDateIso = it.toString())) },
                     modifier = Modifier.weight(1f)
@@ -305,32 +467,34 @@ private fun DateTimePickerRow(
     dateTime: LocalDateTime,
     onDateTimeChanged: (LocalDateTime) -> Unit
 ) {
-    var showDatePicker by remember { mutableStateOf(false) }
     var showTimePicker by remember { mutableStateOf(false) }
-    val formatter = remember { DateTimeFormatter.ofPattern("MMM dd, yyyy HH:mm") }
+    val dateFormatter = remember { DateTimeFormatter.ofPattern("MM/dd/yyyy") }
+    val timeFormatter = remember { DateTimeFormatter.ofPattern("h:mm a") }
 
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("$label: ${dateTime.format(formatter)}", modifier = Modifier.weight(1f))
-        OutlinedButton(onClick = { showDatePicker = true }) { Text("Date") }
-        OutlinedButton(onClick = { showTimePicker = true }) { Text("Time") }
-    }
-
-    if (showDatePicker) {
-        val state = rememberDatePickerState(
-            initialSelectedDateMillis = dateTime.toLocalDate().atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text(
+            "$label:",
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.labelMedium
         )
-        DatePickerDialog(
-            onDismissRequest = { showDatePicker = false },
-            confirmButton = {
-                TextButton(onClick = {
-                    state.selectedDateMillis?.let { millis ->
-                        val newDate = Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate()
-                        onDateTimeChanged(LocalDateTime.of(newDate, dateTime.toLocalTime()))
-                    }
-                    showDatePicker = false
-                }) { Text("OK") }
+        DatePickerButton(
+            label = dateTime.toLocalDate().format(dateFormatter),
+            initialDate = dateTime.toLocalDate(),
+            onDateSelected = { date ->
+                onDateTimeChanged(LocalDateTime.of(date, dateTime.toLocalTime()))
             }
-        ) { DatePicker(state = state) }
+        )
+        OutlinedButton(
+            onClick = { showTimePicker = true },
+            colors = ButtonDefaults.outlinedButtonColors(
+                contentColor = MaterialTheme.colorScheme.primary
+            ),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary)
+        ) { Text(dateTime.toLocalTime().format(timeFormatter)) }
     }
 
     if (showTimePicker) {
@@ -338,10 +502,20 @@ private fun DateTimePickerRow(
         AlertDialog(
             onDismissRequest = { showTimePicker = false },
             confirmButton = {
-                TextButton(onClick = {
-                    onDateTimeChanged(LocalDateTime.of(dateTime.toLocalDate(), LocalTime.of(state.hour, state.minute)))
-                    showTimePicker = false
-                }) { Text("OK") }
+                TextButton(
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = MaterialTheme.colorScheme.secondary
+                    ),
+                    onClick = {
+                        onDateTimeChanged(
+                            LocalDateTime.of(
+                                dateTime.toLocalDate(),
+                                LocalTime.of(state.hour, state.minute)
+                            )
+                        )
+                        showTimePicker = false
+                    }
+                ) { Text("OK") }
             },
             text = { TimePicker(state = state) }
         )
@@ -357,7 +531,14 @@ private fun DatePickerButton(
     modifier: Modifier = Modifier
 ) {
     var open by remember { mutableStateOf(false) }
-    OutlinedButton(onClick = { open = true }, modifier = modifier) { Text(label) }
+    OutlinedButton(
+        onClick = { open = true },
+        modifier = modifier,
+        colors = ButtonDefaults.outlinedButtonColors(
+            contentColor = MaterialTheme.colorScheme.primary
+        ),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary)
+    ) { Text(label) }
     if (open) {
         val state = rememberDatePickerState(
             initialSelectedDateMillis = initialDate.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
@@ -365,12 +546,19 @@ private fun DatePickerButton(
         DatePickerDialog(
             onDismissRequest = { open = false },
             confirmButton = {
-                TextButton(onClick = {
-                    state.selectedDateMillis?.let {
-                        onDateSelected(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate())
+                TextButton(
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = MaterialTheme.colorScheme.secondary
+                    ),
+                    onClick = {
+                        state.selectedDateMillis?.let {
+                            onDateSelected(
+                                Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()
+                            )
+                        }
+                        open = false
                     }
-                    open = false
-                }) { Text("OK") }
+                ) { Text("OK") }
             }
         ) { DatePicker(state = state) }
     }

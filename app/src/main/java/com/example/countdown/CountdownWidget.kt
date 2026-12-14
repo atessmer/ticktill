@@ -160,7 +160,7 @@ object CountdownWidget {
         )
 
         val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = android.graphics.Color.WHITE
+            color = android.graphics.Color.rgb(38, 70, 83)
             textAlign = Paint.Align.CENTER
             textSize = if (daysText.length > 3) 56f else 72f
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)

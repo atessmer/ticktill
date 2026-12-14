@@ -26,7 +26,7 @@ object WidgetPrefs {
         return WidgetConfig(
             countdownId = id,
             excludeSkippedDays = prefs.getBoolean("skip_$appWidgetId", true),
-            colorArgb = prefs.getInt("color_$appWidgetId", 0xFF6750A4.toInt())
+            colorArgb = prefs.getInt("color_$appWidgetId", 0xFF264653.toInt())
         )
     }
 
