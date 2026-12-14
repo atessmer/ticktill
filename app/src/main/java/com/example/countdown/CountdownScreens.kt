@@ -86,7 +86,8 @@ fun CountdownCard(
     status: com.example.countdown.domain.CountdownStatus,
     onEdit: () -> Unit,
     onDuplicate: () -> Unit,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
+    showManagementActions: Boolean = true
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
     val animatedProgress = remember { Animatable(0f) }
@@ -140,19 +141,18 @@ fun CountdownCard(
                             text = { Text("Edit") },
                             onClick = { menuExpanded = false; onEdit() }
                         )
-                        DropdownMenuItem(
-                            text = { Text("Duplicate") },
-                            onClick = { menuExpanded = false; onDuplicate() }
-                        )
-                        DropdownMenuItem(
-                            text = {
-                                Text(
-                                    "Delete",
-                                    color = MaterialTheme.colorScheme.error
-                                )
-                            },
-                            onClick = { menuExpanded = false; onDelete() }
-                        )
+                        if (showManagementActions) {
+                            DropdownMenuItem(
+                                text = { Text("Duplicate") },
+                                onClick = { menuExpanded = false; onDuplicate() }
+                            )
+                            DropdownMenuItem(
+                                text = {
+                                    Text("Delete", color = MaterialTheme.colorScheme.error)
+                                },
+                                onClick = { menuExpanded = false; onDelete() }
+                            )
+                        }
                     }
                 }
             }

@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -24,8 +26,13 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
 import com.example.countdown.data.AppDatabase
 import com.example.countdown.ui.CountdownTheme
+import com.example.countdown.ui.CountdownCard
+import com.example.countdown.ui.CountdownEditorScreen
+import com.example.countdown.domain.CountdownCalculator
+import java.time.LocalDateTime
 import kotlinx.coroutines.launch
 
+@OptIn(ExperimentalMaterial3Api::class)
 class WidgetConfigActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -58,6 +65,7 @@ class WidgetConfigActivity : ComponentActivity() {
             val countdowns by dao.getAllCountdowns().collectAsState(initial = emptyList())
 
             var selectedId by remember { mutableStateOf(existingConfig?.countdownId) }
+            var editingCountdown by remember { mutableStateOf<com.example.countdown.data.CountdownEntity?>(null) }
             var excludeSkipped by remember { mutableStateOf(existingConfig?.excludeSkippedDays ?: true) }
             var selectedColor by remember {
                 mutableStateOf(palette.firstOrNull { it.toArgb() == existingConfig?.colorArgb } ?: palette.first())
@@ -70,26 +78,77 @@ class WidgetConfigActivity : ComponentActivity() {
             }
 
             CountdownTheme {
-                Surface(modifier = Modifier.fillMaxSize()) {
+                if (editingCountdown != null) {
+                    CountdownEditorScreen(
+                        existing = editingCountdown,
+                        onSave = { updated ->
+                            lifecycleScope.launch {
+                                dao.upsertCountdown(updated)
+                                editingCountdown = null
+                                CountdownWidget.update(this@WidgetConfigActivity, appWidgetId)
+                            }
+                        },
+                        onCancel = { editingCountdown = null }
+                    )
+                } else Surface(modifier = Modifier.fillMaxSize()) {
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
                             .statusBarsPadding()
                             .navigationBarsPadding()
+                            .verticalScroll(rememberScrollState())
                             .padding(20.dp),
                         verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
-                        Text("Configure Countdown Widget", style = MaterialTheme.typography.headlineSmall)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                "Configure Widget",
+                                style = MaterialTheme.typography.headlineSmall,
+                                modifier = Modifier.weight(1f)
+                            )
+                            IconButton(onClick = {
+                                setResult(Activity.RESULT_CANCELED)
+                                finish()
+                            }) {
+                                Icon(Icons.Default.Close, contentDescription = "Cancel")
+                            }
+                        }
 
-                        // 1. Select Countdown
-                        Text("Select Countdown", style = MaterialTheme.typography.titleMedium)
-                        countdowns.forEach { item ->
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.fillMaxWidth().clickable { selectedId = item.id }
+                        var dropdownExpanded by remember { mutableStateOf(false) }
+                        val selectedCountdown = countdowns.firstOrNull { it.id == selectedId }
+                        selectedCountdown?.let { item ->
+                            CountdownCard(
+                                entity = item,
+                                status = CountdownCalculator.calculate(item, LocalDateTime.now()),
+                                onEdit = { editingCountdown = item },
+                                onDuplicate = {},
+                                onDelete = {},
+                                showManagementActions = false
+                            )
+                        }
+
+                        ExposedDropdownMenuBox(
+                            expanded = dropdownExpanded,
+                            onExpandedChange = { dropdownExpanded = it }
+                        ) {
+                            OutlinedTextField(
+                                value = selectedCountdown?.name.orEmpty(),
+                                onValueChange = {},
+                                readOnly = true,
+                                label = { Text("Countdown") },
+                                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(dropdownExpanded) },
+                                modifier = Modifier.menuAnchor().fillMaxWidth()
+                            )
+                            ExposedDropdownMenu(
+                                expanded = dropdownExpanded,
+                                onDismissRequest = { dropdownExpanded = false }
                             ) {
-                                RadioButton(selected = selectedId == item.id, onClick = { selectedId = item.id })
-                                Text(item.name)
+                                countdowns.forEach { item ->
+                                    DropdownMenuItem(
+                                        text = { Text(item.name) },
+                                        onClick = { selectedId = item.id; dropdownExpanded = false }
+                                    )
+                                }
                             }
                         }
 
@@ -121,8 +180,6 @@ class WidgetConfigActivity : ComponentActivity() {
                                 )
                             }
                         }
-
-                        Spacer(Modifier.weight(1f))
 
                         Button(
                             colors = ButtonDefaults.buttonColors(
