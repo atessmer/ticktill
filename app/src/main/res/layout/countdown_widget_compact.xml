@@ -5,18 +5,27 @@
     android:layout_height="match_parent"
     android:background="@android:color/transparent">
 
+    <ImageView
+        android:id="@+id/widget_background"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitXY" />
+
     <FrameLayout
         android:id="@+id/widget_countdown_content"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:padding="2dp">
+        android:padding="8dp">
 
-        <ImageView
-            android:id="@+id/widget_progress"
+        <TextView
+            android:id="@+id/widget_days"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:contentDescription="Countdown progress"
-            android:scaleType="fitCenter" />
+            android:gravity="center"
+            android:maxLines="1"
+            android:textColor="#FF264653"
+            android:textSize="36sp"
+            android:textStyle="bold" />
     </FrameLayout>
 
     <TextView
@@ -25,6 +34,6 @@
         android:layout_height="match_parent"
         android:gravity="center"
         android:text="Tap to configure"
-        android:textColor="#FFFFFFFF"
+        android:textColor="#FF264653"
         android:textSize="12sp" />
 </FrameLayout>

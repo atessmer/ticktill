@@ -40,6 +40,7 @@ dependencies {
     implementation("com.github.skydoves:colorpicker-compose:1.0.7")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
+    implementation("androidx.glance:glance-appwidget:1.1.1")
 
     val roomVersion = "2.6.1"
     implementation("androidx.room:room-runtime:$roomVersion")
