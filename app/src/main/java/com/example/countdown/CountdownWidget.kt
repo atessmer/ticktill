@@ -1,162 +1,164 @@
 package com.example.countdown.widget
 
+import android.app.PendingIntent
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProvider
+import android.content.ComponentName
 import android.content.Context
-import android.graphics.*
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.DpSize
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.glance.*
-import androidx.glance.appwidget.*
-import androidx.glance.layout.*
-import androidx.glance.text.*
-import androidx.glance.unit.ColorProvider
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RectF
+import android.graphics.Typeface
+import android.view.View
+import android.widget.RemoteViews
+import com.example.countdown.R
 import com.example.countdown.data.AppDatabase
 import com.example.countdown.domain.CountdownCalculator
 import com.example.countdown.domain.CountdownStatus
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
-class CountdownWidget : GlanceAppWidget() {
+object CountdownWidget {
+    private const val WIDE_MIN_WIDTH_DP = 130
 
-    companion object {
-        private val COMPACT_1X1 = DpSize(50.dp, 50.dp)
-        private val WIDE_1X2_PLUS = DpSize(130.dp, 50.dp)
-    }
-
-    override val sizeMode = SizeMode.Responsive(
-        setOf(COMPACT_1X1, WIDE_1X2_PLUS)
-    )
-
-    override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(id)
-        val config = WidgetPrefs.getConfig(context, appWidgetId)
+    suspend fun update(context: Context, appWidgetId: Int) = withContext(Dispatchers.IO) {
+        val appContext = context.applicationContext
+        val config = WidgetPrefs.getConfig(appContext, appWidgetId)
         val entity = config?.let {
-            AppDatabase.getInstance(context).countdownDao().getCountdownById(it.countdownId)
+            AppDatabase.getInstance(appContext).countdownDao().getCountdownById(it.countdownId)
         }
         val status = entity?.let { CountdownCalculator.calculate(it) }
+        val manager = AppWidgetManager.getInstance(appContext)
+        val options = manager.getAppWidgetOptions(appWidgetId)
+        val isWide = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH) >= WIDE_MIN_WIDTH_DP
+        val layoutId = if (isWide) R.layout.countdown_widget_wide else R.layout.countdown_widget_compact
+        val views = RemoteViews(appContext.packageName, layoutId)
 
-        provideContent {
-            val size = LocalSize.current
-            if (config == null || entity == null || status == null) {
-                Box(
-                    modifier = GlanceModifier.fillMaxSize().background(Color.DarkGray),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text("Tap to configure", style = TextStyle(color = ColorProvider(Color.White)))
-                }
-            } else {
-                WidgetContent(
-                    name = entity.name,
-                    status = status,
-                    config = config,
-                    isWide = size.width >= WIDE_1X2_PLUS.width
-                )
-            }
+        val editIntent = Intent(appContext, WidgetConfigActivity::class.java)
+            .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
+        val editPendingIntent = PendingIntent.getActivity(
+            appContext,
+            appWidgetId,
+            editIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        views.setOnClickPendingIntent(R.id.widget_root, editPendingIntent)
+
+        if (config == null || entity == null || status == null) {
+            views.setViewVisibility(R.id.widget_countdown_content, View.GONE)
+            views.setViewVisibility(R.id.widget_placeholder, View.VISIBLE)
+            views.setTextViewText(
+                R.id.widget_placeholder,
+                if (config == null) "Tap to configure" else "Countdown unavailable · tap to choose another"
+            )
+        } else {
+            bindCountdown(views, config, entity.name, status, isWide)
+        }
+
+        withContext(Dispatchers.Main.immediate) {
+            manager.updateAppWidget(appWidgetId, views)
         }
     }
 
-    @Composable
-    private fun WidgetContent(
+    suspend fun updateAll(context: Context) {
+        val manager = AppWidgetManager.getInstance(context)
+        val component = ComponentName(context, CountdownWidgetReceiver::class.java)
+        manager.getAppWidgetIds(component).forEach { update(context, it) }
+    }
+
+    private fun bindCountdown(
+        views: RemoteViews,
+        config: WidgetConfig,
         name: String,
         status: CountdownStatus,
-        config: WidgetConfig,
         isWide: Boolean
     ) {
         val breakdown = if (config.excludeSkippedDays) status.workingRemaining else status.wallClockRemaining
         val progress = if (config.excludeSkippedDays) status.workingProgress else status.wallClockProgress
-        val accentColor = Color(config.colorArgb)
+        val bitmap = renderProgressBitmap(breakdown.days.toString(), progress, config.colorArgb, status.isFinished)
 
-        val ringBitmap = renderProgressRingBitmap(
-            daysText = breakdown.days.toString(),
-            progress = progress,
-            accentColorArgb = config.colorArgb
-        )
+        views.setViewVisibility(R.id.widget_countdown_content, View.VISIBLE)
+        views.setViewVisibility(R.id.widget_placeholder, View.GONE)
+        views.setImageViewBitmap(R.id.widget_progress, bitmap)
+        views.setContentDescription(R.id.widget_progress, "${breakdown.days} days remaining")
 
-        Row(
-            modifier = GlanceModifier
-                .fillMaxSize()
-                .background(Color(0xFF1C1B1F))
-                .padding(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalAlignment = if (isWide) Alignment.Start else Alignment.CenterHorizontally
-        ) {
-            // Progress Circle (Left in 1x2+, Centered in 1x1)
-            Image(
-                provider = ImageProvider(ringBitmap),
-                contentDescription = "${breakdown.days} days remaining",
-                modifier = GlanceModifier.size(if (isWide) 64.dp else 72.dp)
+        if (isWide) {
+            views.setTextViewText(R.id.widget_name, name)
+            views.setTextViewText(
+                R.id.widget_remaining,
+                "${breakdown.days}d ${breakdown.hours}h ${breakdown.minutes}m"
             )
-
-            // Right side details shown only when resized to 1x2 or larger
-            if (isWide) {
-                Spacer(modifier = GlanceModifier.width(12.dp))
-                Column(
-                    modifier = GlanceModifier.defaultWeight(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = name,
-                        maxLines = 1,
-                        style = TextStyle(
-                            color = ColorProvider(Color.White),
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    )
-                    Text(
-                        text = "${breakdown.days}d ${breakdown.hours}h ${breakdown.minutes}m",
-                        maxLines = 1,
-                        style = TextStyle(
-                            color = ColorProvider(accentColor),
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    )
-                    Text(
-                        text = if (config.excludeSkippedDays) "Active time" else "Wall clock",
-                        maxLines = 1,
-                        style = TextStyle(
-                            color = ColorProvider(Color.LightGray),
-                            fontSize = 11.sp
-                        )
-                    )
-                }
-            }
+            views.setTextViewText(
+                R.id.widget_mode,
+                if (config.excludeSkippedDays) "Active time" else "Wall clock"
+            )
+            views.setTextColor(R.id.widget_remaining, config.colorArgb)
         }
     }
 
-    private fun renderProgressRingBitmap(
+    private fun renderProgressBitmap(
         daysText: String,
         progress: Float,
-        accentColorArgb: Int
+        accentColorArgb: Int,
+        isFinished: Boolean
     ): Bitmap {
         val sizePx = 240
         val bitmap = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         val center = sizePx / 2f
 
-        // 1. Background Track Circle (Thin, low alpha)
+        if (isFinished) {
+            val finishedPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.FILL
+                color = accentColorArgb
+            }
+            canvas.drawCircle(center, center, center - 4f, finishedPaint)
+
+            val checkPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = android.graphics.Color.WHITE
+                style = Paint.Style.STROKE
+                strokeWidth = 28f
+                strokeCap = Paint.Cap.ROUND
+                strokeJoin = Paint.Join.ROUND
+            }
+            val check = Path().apply {
+                moveTo(center * 0.58f, center * 1.00f)
+                lineTo(center * 0.88f, center * 1.30f)
+                lineTo(center * 1.48f, center * 0.70f)
+            }
+            canvas.drawPath(check, checkPaint)
+            return bitmap
+        }
+
+        val radius = center - 24f
         val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
             strokeWidth = 10f
             color = accentColorArgb
             alpha = 70
         }
-        val radius = center - 24f
         canvas.drawCircle(center, center, radius, trackPaint)
 
-        // 2. Progress Arc (Bolder stroke corresponding to % complete)
         val progressPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
-            strokeWidth = 24f // Bolder stroke for completed %
+            strokeWidth = 24f
             strokeCap = Paint.Cap.ROUND
             color = accentColorArgb
-            alpha = 255
         }
-        val rect = RectF(center - radius, center - radius, center + radius, center + radius)
-        canvas.drawArc(rect, -90f, 360f * progress.coerceIn(0f, 1f), false, progressPaint)
+        canvas.drawArc(
+            RectF(center - radius, center - radius, center + radius, center + radius),
+            -90f,
+            360f * progress.coerceIn(0f, 1f),
+            false,
+            progressPaint
+        )
 
-        // 3. Days Remaining Number in Middle
         val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = android.graphics.Color.WHITE
             textAlign = Paint.Align.CENTER
@@ -165,16 +167,37 @@ class CountdownWidget : GlanceAppWidget() {
         }
         val textY = center - (textPaint.descent() + textPaint.ascent()) / 2f
         canvas.drawText(daysText, center, textY, textPaint)
-
         return bitmap
     }
 }
 
-class CountdownWidgetReceiver : GlanceAppWidgetReceiver() {
-    override val glanceAppWidget: GlanceAppWidget = CountdownWidget()
+class CountdownWidgetReceiver : AppWidgetProvider() {
+    override fun onUpdate(context: Context, manager: AppWidgetManager, appWidgetIds: IntArray) {
+        updateWidgets(context, appWidgetIds)
+    }
+
+    override fun onAppWidgetOptionsChanged(
+        context: Context,
+        manager: AppWidgetManager,
+        appWidgetId: Int,
+        newOptions: android.os.Bundle
+    ) {
+        updateWidgets(context, intArrayOf(appWidgetId))
+    }
 
     override fun onDeleted(context: Context, appWidgetIds: IntArray) {
         super.onDeleted(context, appWidgetIds)
         appWidgetIds.forEach { WidgetPrefs.deleteConfig(context, it) }
+    }
+
+    private fun updateWidgets(context: Context, appWidgetIds: IntArray) {
+        val pendingResult = goAsync()
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            try {
+                appWidgetIds.forEach { CountdownWidget.update(context, it) }
+            } finally {
+                pendingResult.finish()
+            }
+        }
     }
 }

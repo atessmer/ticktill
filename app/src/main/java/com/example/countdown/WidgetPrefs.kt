@@ -12,11 +12,11 @@ object WidgetPrefs {
     private const val PREFS_NAME = "countdown_widget_prefs"
 
     fun saveConfig(context: Context, appWidgetId: Int, config: WidgetConfig) {
-        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
+        check(context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
             .putLong("id_$appWidgetId", config.countdownId)
             .putBoolean("skip_$appWidgetId", config.excludeSkippedDays)
             .putInt("color_$appWidgetId", config.colorArgb)
-            .apply()
+            .commit()) { "Could not save widget configuration for widget $appWidgetId" }
     }
 
     fun getConfig(context: Context, appWidgetId: Int): WidgetConfig? {

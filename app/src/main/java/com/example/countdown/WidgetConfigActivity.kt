@@ -10,6 +10,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -19,7 +21,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
-import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.lifecycle.lifecycleScope
 import com.example.countdown.data.AppDatabase
 import kotlinx.coroutines.launch
@@ -40,6 +41,9 @@ class WidgetConfigActivity : ComponentActivity() {
             return
         }
 
+        val existingConfig = WidgetPrefs.getConfig(this, appWidgetId)
+        val isInitialConfiguration = intent?.action == AppWidgetManager.ACTION_APPWIDGET_CONFIGURE
+
         val palette = listOf(
             Color(0xFFD0BCFF), // Purple
             Color(0xFF4FD8EB), // Cyan
@@ -52,20 +56,26 @@ class WidgetConfigActivity : ComponentActivity() {
             val dao = remember { AppDatabase.getInstance(this).countdownDao() }
             val countdowns by dao.getAllCountdowns().collectAsState(initial = emptyList())
 
-            var selectedId by remember { mutableStateOf<Long?>(null) }
-            var excludeSkipped by remember { mutableStateOf(true) }
-            var selectedColor by remember { mutableStateOf(palette.first()) }
+            var selectedId by remember { mutableStateOf(existingConfig?.countdownId) }
+            var excludeSkipped by remember { mutableStateOf(existingConfig?.excludeSkippedDays ?: true) }
+            var selectedColor by remember {
+                mutableStateOf(palette.firstOrNull { it.toArgb() == existingConfig?.colorArgb } ?: palette.first())
+            }
 
             LaunchedEffect(countdowns) {
-                if (selectedId == null && countdowns.isNotEmpty()) {
-                    selectedId = countdowns.first().id
+                if (countdowns.isNotEmpty() && countdowns.none { it.id == selectedId }) {
+                    selectedId = countdowns.firstOrNull()?.id
                 }
             }
 
             MaterialTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     Column(
-                        modifier = Modifier.padding(20.dp),
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .statusBarsPadding()
+                            .navigationBarsPadding()
+                            .padding(20.dp),
                         verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
                         Text("Configure Countdown Widget", style = MaterialTheme.typography.headlineSmall)
@@ -114,7 +124,7 @@ class WidgetConfigActivity : ComponentActivity() {
                         Spacer(Modifier.weight(1f))
 
                         Button(
-                            enabled = selectedId != null,
+                            enabled = selectedId != null && countdowns.any { it.id == selectedId },
                             modifier = Modifier.fillMaxWidth(),
                             onClick = {
                                 val id = selectedId ?: return@Button
@@ -124,17 +134,27 @@ class WidgetConfigActivity : ComponentActivity() {
                                     WidgetConfig(id, excludeSkipped, selectedColor.toArgb())
                                 )
                                 lifecycleScope.launch {
-                                    val glanceId = GlanceAppWidgetManager(this@WidgetConfigActivity)
-                                        .getGlanceIdBy(appWidgetId)
-                                    CountdownWidget().update(this@WidgetConfigActivity, glanceId)
+                                    CountdownWidget.update(this@WidgetConfigActivity, appWidgetId)
 
-                                    val resultValue = Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
-                                    setResult(Activity.RESULT_OK, resultValue)
-                                    finish()
+                                    if (isInitialConfiguration) {
+                                        val resultValue = Intent().putExtra(
+                                            AppWidgetManager.EXTRA_APPWIDGET_ID,
+                                            appWidgetId
+                                        )
+                                        setResult(Activity.RESULT_OK, resultValue)
+                                        finish()
+                                    } else {
+                                        startActivity(
+                                            Intent(Intent.ACTION_MAIN)
+                                                .addCategory(Intent.CATEGORY_HOME)
+                                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                        )
+                                        finish()
+                                    }
                                 }
                             }
                         ) {
-                            Text("Add Widget")
+                            Text(if (isInitialConfiguration) "Add widget" else "Save")
                         }
                     }
                 }

@@ -1,7 +1,6 @@
 package com.example.countdown.ui
 
 import android.app.Application
-import androidx.glance.appwidget.updateAll
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.countdown.data.AppDatabase
@@ -29,21 +28,21 @@ class CountdownViewModel(app: Application) : AndroidViewModel(app) {
     fun saveCountdown(entity: CountdownEntity) {
         viewModelScope.launch {
             dao.upsertCountdown(entity)
-            CountdownWidget().updateAll(getApplication())
+            CountdownWidget.updateAll(getApplication())
         }
     }
 
     fun duplicateCountdown(entity: CountdownEntity) {
         viewModelScope.launch {
             dao.upsertCountdown(entity.copy(id = 0, name = "${entity.name} (Copy)"))
-            CountdownWidget().updateAll(getApplication())
+            CountdownWidget.updateAll(getApplication())
         }
     }
 
     fun deleteCountdown(entity: CountdownEntity) {
         viewModelScope.launch {
             dao.deleteCountdown(entity)
-            CountdownWidget().updateAll(getApplication())
+            CountdownWidget.updateAll(getApplication())
         }
     }
 }
