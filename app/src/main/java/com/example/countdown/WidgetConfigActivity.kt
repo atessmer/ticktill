@@ -8,7 +8,6 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -150,15 +149,17 @@ class WidgetConfigActivity : ComponentActivity() {
                             }
                         }
 
-                        // 2. Wall Clock vs Active Time
-                        Text("Time Mode", style = MaterialTheme.typography.titleMedium)
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            RadioButton(selected = !excludeSkipped, onClick = { excludeSkipped = false })
-                            Text("Total Wall Clock", modifier = Modifier.clickable { excludeSkipped = false })
-                            Spacer(Modifier.width(16.dp))
-                            RadioButton(selected = excludeSkipped, onClick = { excludeSkipped = true })
-                            Text("Exclude Skipped Days", modifier = Modifier.clickable { excludeSkipped = true })
-                        }
+                        FilterChip(
+                            selected = excludeSkipped,
+                            onClick = { excludeSkipped = !excludeSkipped },
+                            label = { Text("Exclude Skipped Days") },
+                            colors = FilterChipDefaults.filterChipColors(
+                                containerColor = MaterialTheme.colorScheme.surface,
+                                labelColor = MaterialTheme.colorScheme.primary,
+                                selectedContainerColor = MaterialTheme.colorScheme.primary,
+                                selectedLabelColor = MaterialTheme.colorScheme.secondary
+                            ),
+                        )
 
                         Text("Accent Color", style = MaterialTheme.typography.titleMedium)
                         Box(
