@@ -103,6 +103,11 @@ class WidgetConfigActivity : ComponentActivity() {
                         ) {
                             IconButton(onClick = {
                                 setResult(Activity.RESULT_CANCELED)
+                                startActivity(
+                                    Intent(Intent.ACTION_MAIN)
+                                        .addCategory(Intent.CATEGORY_HOME)
+                                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                )
                                 finish()
                             }) {
                                 Icon(Icons.Default.Close, contentDescription = "Cancel")
