@@ -90,6 +90,7 @@ fun CountdownCard(
     showManagementActions: Boolean = true
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
+    var showDeleteConfirmation by remember { mutableStateOf(false) }
     val animatedProgress = remember { Animatable(0f) }
 
     LaunchedEffect(status.workingProgress) {
@@ -150,7 +151,10 @@ fun CountdownCard(
                                 text = {
                                     Text("Delete", color = MaterialTheme.colorScheme.error)
                                 },
-                                onClick = { menuExpanded = false; onDelete() }
+                                onClick = {
+                                    menuExpanded = false
+                                    showDeleteConfirmation = true
+                                }
                             )
                         }
                     }
@@ -199,6 +203,32 @@ fun CountdownCard(
                 }
             }
         }
+    }
+
+    if (showDeleteConfirmation) {
+        AlertDialog(
+            onDismissRequest = { showDeleteConfirmation = false },
+            title = { Text("Delete countdown?") },
+            text = { Text("Are you sure you want to delete \"${entity.name}\"?") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showDeleteConfirmation = false
+                        onDelete()
+                    },
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = MaterialTheme.colorScheme.error
+                    )
+                ) {
+                    Text("Delete")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteConfirmation = false }) {
+                    Text("Cancel")
+                }
+            }
+        )
     }
 }
 
