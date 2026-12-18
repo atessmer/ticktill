@@ -140,16 +140,29 @@ fun CountdownCard(
                     DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
                         DropdownMenuItem(
                             text = { Text("Edit") },
+                            leadingIcon = {
+                                Icon(Icons.Default.Edit, contentDescription = null)
+                            },
                             onClick = { menuExpanded = false; onEdit() }
                         )
                         if (showManagementActions) {
                             DropdownMenuItem(
                                 text = { Text("Duplicate") },
+                                leadingIcon = {
+                                    Icon(Icons.Default.ContentCopy, contentDescription = null)
+                                },
                                 onClick = { menuExpanded = false; onDuplicate() }
                             )
                             DropdownMenuItem(
                                 text = {
                                     Text("Delete", color = MaterialTheme.colorScheme.error)
+                                },
+                                leadingIcon = {
+                                    Icon(
+                                        Icons.Default.Delete,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.error
+                                    )
                                 },
                                 onClick = {
                                     menuExpanded = false
