@@ -274,10 +274,16 @@ fun CountdownEditorScreen(
                     }
                 },
                 actions = {
-                    TextButton(
-                        colors = ButtonDefaults.textButtonColors(
+                    Button(
+                        colors = ButtonDefaults.buttonColors(
                             containerColor = MaterialTheme.colorScheme.secondary,
-                            contentColor = MaterialTheme.colorScheme.secondary
+                            contentColor = MaterialTheme.colorScheme.onSecondary,
+                            disabledContainerColor = androidx.compose.ui.graphics.Color.Transparent,
+                            disabledContentColor = MaterialTheme.colorScheme.secondary
+                        ),
+                        border = if (canSave) null else BorderStroke(
+                            1.dp,
+                            MaterialTheme.colorScheme.secondary
                         ),
                         enabled = canSave,
                         onClick = {
@@ -292,10 +298,7 @@ fun CountdownEditorScreen(
                                 )
                             )
                         }
-                    ) { Text(
-                        "Save",
-                        color = MaterialTheme.colorScheme.primary,
-                    ) }
+                    ) { Text("Save") }
                 }
             )
         }
