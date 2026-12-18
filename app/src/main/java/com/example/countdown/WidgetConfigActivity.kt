@@ -97,17 +97,58 @@ class WidgetConfigActivity : ComponentActivity() {
                             .padding(20.dp),
                         verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                "Configure Widget",
-                                style = MaterialTheme.typography.headlineSmall,
-                                modifier = Modifier.weight(1f)
-                            )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
                             IconButton(onClick = {
                                 setResult(Activity.RESULT_CANCELED)
                                 finish()
                             }) {
                                 Icon(Icons.Default.Close, contentDescription = "Cancel")
+                            }
+                            Text(
+                                "Configure Widget",
+                                style = MaterialTheme.typography.headlineSmall,
+                                maxLines = 1,
+                                modifier = Modifier.weight(1f)
+                            )
+
+                            Button(
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = MaterialTheme.colorScheme.secondary,
+                                    contentColor = MaterialTheme.colorScheme.onSecondary
+                                ),
+                                enabled = selectedId != null && countdowns.any { it.id == selectedId },
+                                onClick = {
+                                    val id = selectedId ?: return@Button
+                                    WidgetPrefs.saveConfig(
+                                        this@WidgetConfigActivity,
+                                        appWidgetId,
+                                        WidgetConfig(id, excludeSkipped, selectedColor.toArgb())
+                                    )
+                                    lifecycleScope.launch {
+                                        CountdownWidget.update(this@WidgetConfigActivity, appWidgetId)
+
+                                        if (isInitialConfiguration) {
+                                            val resultValue = Intent().putExtra(
+                                                AppWidgetManager.EXTRA_APPWIDGET_ID,
+                                                appWidgetId
+                                            )
+                                            setResult(Activity.RESULT_OK, resultValue)
+                                            finish()
+                                        } else {
+                                            startActivity(
+                                                Intent(Intent.ACTION_MAIN)
+                                                    .addCategory(Intent.CATEGORY_HOME)
+                                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                            )
+                                            finish()
+                                        }
+                                    }
+                                }
+                            ) {
+                                Text(if (isInitialConfiguration) "Add widget" else "Save")
                             }
                         }
 
@@ -215,43 +256,6 @@ class WidgetConfigActivity : ComponentActivity() {
                             )
                         }
 
-                        Button(
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.secondary,
-                                contentColor = MaterialTheme.colorScheme.onSecondary
-                            ),
-                            enabled = selectedId != null && countdowns.any { it.id == selectedId },
-                            modifier = Modifier.fillMaxWidth(),
-                            onClick = {
-                                val id = selectedId ?: return@Button
-                                WidgetPrefs.saveConfig(
-                                    this@WidgetConfigActivity,
-                                    appWidgetId,
-                                    WidgetConfig(id, excludeSkipped, selectedColor.toArgb())
-                                )
-                                lifecycleScope.launch {
-                                    CountdownWidget.update(this@WidgetConfigActivity, appWidgetId)
-
-                                    if (isInitialConfiguration) {
-                                        val resultValue = Intent().putExtra(
-                                            AppWidgetManager.EXTRA_APPWIDGET_ID,
-                                            appWidgetId
-                                        )
-                                        setResult(Activity.RESULT_OK, resultValue)
-                                        finish()
-                                    } else {
-                                        startActivity(
-                                            Intent(Intent.ACTION_MAIN)
-                                                .addCategory(Intent.CATEGORY_HOME)
-                                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                        )
-                                        finish()
-                                    }
-                                }
-                            }
-                        ) {
-                            Text(if (isInitialConfiguration) "Add widget" else "Save")
-                        }
                     }
                 }
             }
