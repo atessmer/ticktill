@@ -275,6 +275,7 @@ fun CountdownEditorScreen(
                 },
                 actions = {
                     Button(
+                        modifier = Modifier.padding(end = 16.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = MaterialTheme.colorScheme.secondary,
                             contentColor = MaterialTheme.colorScheme.onSecondary,
