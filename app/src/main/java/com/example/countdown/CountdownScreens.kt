@@ -490,6 +490,7 @@ private fun DateTimePickerRow(
         )
         OutlinedButton(
             onClick = { showTimePicker = true },
+            modifier = Modifier.width(125.dp),
             colors = ButtonDefaults.outlinedButtonColors(
                 contentColor = MaterialTheme.colorScheme.primary
             ),
