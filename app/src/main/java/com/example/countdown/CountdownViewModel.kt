@@ -32,13 +32,6 @@ class CountdownViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun duplicateCountdown(entity: CountdownEntity) {
-        viewModelScope.launch {
-            dao.upsertCountdown(entity.copy(id = 0, name = "${entity.name} (Copy)"))
-            CountdownWidget.updateAll(getApplication())
-        }
-    }
-
     fun deleteCountdown(entity: CountdownEntity) {
         viewModelScope.launch {
             dao.deleteCountdown(entity)

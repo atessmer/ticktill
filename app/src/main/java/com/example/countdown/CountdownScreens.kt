@@ -72,7 +72,9 @@ fun CountdownListScreen(
                     entity = item,
                     status = status,
                     onEdit = { onEdit(item) },
-                    onDuplicate = { viewModel.duplicateCountdown(item) },
+                    onDuplicate = {
+                        onEdit(item.copy(id = 0, name = "${item.name} (Copy)"))
+                    },
                     onDelete = { viewModel.deleteCountdown(item) }
                 )
             }
@@ -290,6 +292,7 @@ fun CountdownEditorScreen(
     onSave: (CountdownEntity) -> Unit,
     onCancel: () -> Unit
 ) {
+    val isNewCountdown = existing == null || existing.id == 0L
     var name by remember { mutableStateOf(existing?.name ?: "") }
     var startDateTime by remember { mutableStateOf(existing?.startDateTime ?: LocalDateTime.now()) }
     var endDateTime by remember {
@@ -306,7 +309,9 @@ fun CountdownEditorScreen(
         containerColor = MaterialTheme.colorScheme.surface,
         topBar = {
             TopAppBar(
-                title = { Text(if (existing == null) "New Countdown" else "Edit Countdown") },
+                title = {
+                    Text(if (isNewCountdown) "New Countdown" else "Edit Countdown")
+                },
                 navigationIcon = {
                     IconButton(onClick = onCancel) {
                         Icon(
