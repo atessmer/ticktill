@@ -4,10 +4,16 @@ import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.ExperimentalGlanceApi
@@ -16,13 +22,15 @@ import androidx.glance.ImageProvider
 import androidx.glance.LocalContext
 import androidx.glance.LocalSize
 import androidx.glance.action.clickable
+import androidx.glance.background
+import androidx.glance.currentState
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.provideContent
-import androidx.glance.appwidget.updateAll
+import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
 import androidx.glance.layout.Column
@@ -34,6 +42,7 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextAlign
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
+import androidx.glance.state.PreferencesGlanceStateDefinition
 import com.example.countdown.R
 import com.example.countdown.data.AppDatabase
 import com.example.countdown.domain.CountdownCalculator
@@ -46,55 +55,86 @@ import kotlin.math.min
 private const val WIDE_MIN_WIDTH_DP = 130
 private const val FULL_TIME_MIN_WIDTH_DP = 200
 private const val MAX_BITMAP_DIMENSION_PX = 1024f
-private const val WIDGET_FILL_ALPHA = 128
+private val widgetRevisionKey = longPreferencesKey("widget_revision")
 
 private val glanceWidget = CountdownGlanceWidget()
 
 object CountdownWidget {
     suspend fun update(context: Context, appWidgetId: Int) {
         val manager = GlanceAppWidgetManager(context)
-        glanceWidget.update(context, manager.getGlanceIdBy(appWidgetId))
+        val glanceId = manager.getGlanceIdBy(appWidgetId)
+        updateAppWidgetState(context, glanceId) { state ->
+            state[widgetRevisionKey] = (state[widgetRevisionKey] ?: 0L) + 1L
+        }
+        glanceWidget.update(context, glanceId)
     }
 
     suspend fun updateAll(context: Context) {
-        glanceWidget.updateAll(context)
+        val manager = GlanceAppWidgetManager(context)
+        manager.getGlanceIds(CountdownGlanceWidget::class.java).forEach { glanceId ->
+            updateAppWidgetState(context, glanceId) { state ->
+                state[widgetRevisionKey] = (state[widgetRevisionKey] ?: 0L) + 1L
+            }
+            glanceWidget.update(context, glanceId)
+        }
     }
 }
 
 class CountdownGlanceWidget : GlanceAppWidget() {
     override val sizeMode = SizeMode.Exact
+    override val stateDefinition = PreferencesGlanceStateDefinition
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(id)
-        val config = WidgetPrefs.getConfig(context, appWidgetId)
-        val entity = config?.let {
-            withContext(Dispatchers.IO) {
-                AppDatabase.getInstance(context).countdownDao().getCountdownById(it.countdownId)
-            }
-        }
-        val status = entity?.let { CountdownCalculator.calculate(it) }
+        val initialData = loadWidgetData(context, appWidgetId)
 
         provideContent {
             CountdownWidgetContent(
                 appWidgetId = appWidgetId,
-                config = config,
-                name = entity?.name,
-                status = status
+                initialData = initialData
             )
         }
     }
+}
+
+private data class CountdownWidgetData(
+    val config: WidgetConfig?,
+    val name: String?,
+    val status: CountdownStatus?
+)
+
+private suspend fun loadWidgetData(context: Context, appWidgetId: Int): CountdownWidgetData {
+    val config = WidgetPrefs.getConfig(context, appWidgetId)
+    val entity = config?.let {
+        withContext(Dispatchers.IO) {
+            AppDatabase.getInstance(context).countdownDao().getCountdownById(it.countdownId)
+        }
+    }
+    return CountdownWidgetData(
+        config = config,
+        name = entity?.name,
+        status = entity?.let { CountdownCalculator.calculate(it) }
+    )
 }
 
 @Composable
 @OptIn(ExperimentalGlanceApi::class)
 private fun CountdownWidgetContent(
     appWidgetId: Int,
-    config: WidgetConfig?,
-    name: String?,
-    status: CountdownStatus?
+    initialData: CountdownWidgetData
 ) {
     val context = LocalContext.current
     val widgetSize = LocalSize.current
+    val widgetRevision = currentState<Preferences>()[widgetRevisionKey] ?: 0L
+    var widgetData by remember(appWidgetId) { mutableStateOf(initialData) }
+
+    LaunchedEffect(widgetRevision) {
+        widgetData = loadWidgetData(context, appWidgetId)
+    }
+
+    val config = widgetData.config
+    val name = widgetData.name
+    val status = widgetData.status
     val isWide = widgetSize.width >= WIDE_MIN_WIDTH_DP.dp
     val editIntent = remember(appWidgetId) {
         Intent(context, WidgetConfigActivity::class.java)
@@ -107,7 +147,9 @@ private fun CountdownWidgetContent(
 
     if (config == null || name == null || status == null) {
         Box(
-            modifier = rootModifier,
+            modifier = rootModifier.background(
+                ColorProvider(Color(context.getColor(R.color.countdown_widget_surface)))
+            ),
             contentAlignment = Alignment.Center
         ) {
             Text(
@@ -130,14 +172,14 @@ private fun CountdownWidgetContent(
     val bitmapScale = min(1f, MAX_BITMAP_DIMENSION_PX / max(max(rawWidthPx, rawHeightPx), 1f))
     val widthPx = (rawWidthPx * bitmapScale).toInt().coerceAtLeast(32)
     val heightPx = (rawHeightPx * bitmapScale).toInt().coerceAtLeast(32)
-    val surfaceColorArgb = context.getColor(R.color.countdown_surface)
-    val bitmap = remember(widthPx, heightPx, progress, config.colorArgb) {
+    val surfaceColorArgb = context.getColor(R.color.countdown_widget_surface)
+    val bitmap = remember(widthPx, heightPx, progress, config.colorArgb, widgetRevision) {
         WidgetBorderRenderer.render(
             widthPx = widthPx,
             heightPx = heightPx,
             progress = progress,
             accentColorArgb = config.colorArgb,
-            fillColorArgb = (surfaceColorArgb and 0x00FFFFFF) or (WIDGET_FILL_ALPHA shl 24),
+            fillColorArgb = surfaceColorArgb,
             cornerRadiusPx = 24f * density * bitmapScale,
             strokeWidthPx = (4.5f * density * bitmapScale).coerceAtLeast(2f)
         )

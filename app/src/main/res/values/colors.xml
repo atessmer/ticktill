@@ -1,4 +1,5 @@
 <resources>
     <color name="launcher_background">#FCE3D0</color>
     <color name="countdown_surface">#FCE3D0</color>
+    <color name="countdown_widget_surface">#80FCE3D0</color>
 </resources>
