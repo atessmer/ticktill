@@ -552,7 +552,7 @@ private fun DateTimePickerRow(
             confirmButton = {
                 TextButton(
                     colors = ButtonDefaults.textButtonColors(
-                        contentColor = MaterialTheme.colorScheme.secondary
+                        contentColor = MaterialTheme.colorScheme.primary
                     ),
                     onClick = {
                         onDateTimeChanged(
@@ -596,7 +596,7 @@ private fun DatePickerButton(
             confirmButton = {
                 TextButton(
                     colors = ButtonDefaults.textButtonColors(
-                        contentColor = MaterialTheme.colorScheme.secondary
+                        contentColor = MaterialTheme.colorScheme.primary
                     ),
                     onClick = {
                         state.selectedDateMillis?.let {
