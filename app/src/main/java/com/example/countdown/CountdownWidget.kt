@@ -44,6 +44,7 @@ import kotlin.math.max
 import kotlin.math.min
 
 private const val WIDE_MIN_WIDTH_DP = 130
+private const val FULL_TIME_MIN_WIDTH_DP = 200
 private const val MAX_BITMAP_DIMENSION_PX = 1024f
 private const val WIDGET_FILL_ALPHA = 128
 
@@ -172,7 +173,11 @@ private fun CountdownWidgetContent(
                     )
                 )
                 Text(
-                    text = "${breakdown.days}d ${breakdown.hours}h ${breakdown.minutes}m",
+                    text = if (widgetSize.width < FULL_TIME_MIN_WIDTH_DP.dp) {
+                        "${breakdown.days}d ${breakdown.hours}h"
+                    } else {
+                        "${breakdown.days}d ${breakdown.hours}h ${breakdown.minutes}m"
+                    },
                     maxLines = 1,
                     style = TextStyle(
                         color = ColorProvider(Color(config.colorArgb)),
