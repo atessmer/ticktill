@@ -37,7 +37,7 @@ dependencies {
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
-    implementation("com.github.skydoves:colorpicker-compose:1.0.7")
+    implementation("com.github.skydoves:colorpicker-compose:1.0.8")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
     implementation("androidx.glance:glance-appwidget:1.1.1")

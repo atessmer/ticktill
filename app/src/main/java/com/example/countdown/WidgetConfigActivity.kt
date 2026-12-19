@@ -27,6 +27,8 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
 import com.github.skydoves.colorpicker.compose.HsvColorPicker
+import com.github.skydoves.colorpicker.compose.AlphaSlider
+import com.github.skydoves.colorpicker.compose.BrightnessSlider
 import com.github.skydoves.colorpicker.compose.rememberColorPickerController
 import com.example.countdown.data.AppDatabase
 import com.example.countdown.domain.CountdownCalculator
@@ -246,6 +248,14 @@ class WidgetConfigActivity : ComponentActivity() {
                                             controller = pickerController,
                                             initialColor = selectedColor,
                                             onColorChanged = { pickerColor = it.color }
+                                        )
+                                        AlphaSlider(
+                                            modifier = Modifier.fillMaxWidth().height(28.dp),
+                                            controller = pickerController
+                                        )
+                                        BrightnessSlider(
+                                            modifier = Modifier.fillMaxWidth().height(28.dp),
+                                            controller = pickerController
                                         )
                                     }
                                 },
