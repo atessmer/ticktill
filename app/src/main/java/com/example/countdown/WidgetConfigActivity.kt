@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
 import com.github.skydoves.colorpicker.compose.HsvColorPicker
@@ -229,15 +230,20 @@ class WidgetConfigActivity : ComponentActivity() {
                             ),
                         )
 
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceEvenly
+                        ) {
                             Column(
                                 modifier = Modifier.weight(1f),
+                                horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Text(
-                                    "Accent Color",
+                                    "Accent",
                                     modifier = Modifier.height(40.dp),
-                                    style = MaterialTheme.typography.titleSmall
+                                    style = MaterialTheme.typography.titleSmall,
+                                    textAlign = TextAlign.Center
                                 )
                                 Box(
                                     modifier = Modifier
@@ -261,12 +267,14 @@ class WidgetConfigActivity : ComponentActivity() {
 
                             Column(
                                 modifier = Modifier.weight(1f),
+                                horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Text(
-                                    "Background Color",
+                                    "Background",
                                     modifier = Modifier.height(40.dp),
-                                    style = MaterialTheme.typography.titleSmall
+                                    style = MaterialTheme.typography.titleSmall,
+                                    textAlign = TextAlign.Center
                                 )
                                 Box(
                                     modifier = Modifier
@@ -290,12 +298,14 @@ class WidgetConfigActivity : ComponentActivity() {
 
                             Column(
                                 modifier = Modifier.weight(1f),
+                                horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Text(
-                                    "Label Text Color",
+                                    "Label Text",
                                     modifier = Modifier.height(40.dp),
-                                    style = MaterialTheme.typography.titleSmall
+                                    style = MaterialTheme.typography.titleSmall,
+                                    textAlign = TextAlign.Center
                                 )
                                 Box(
                                     modifier = Modifier
