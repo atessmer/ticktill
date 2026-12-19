@@ -4,11 +4,11 @@ Countdown is an Android app for creating countdowns with optional skipped weekda
 
 ## Requirements
 
-- Android SDK with API 35 installed
+- Android SDK with API 37.2 installed
 - JDK 17
 
 The Android SDK location can be set through `ANDROID_HOME` or a local `local.properties` file. The latter is ignored by Git.
-The Gradle wrapper downloads and uses Gradle 8.10.2 automatically.
+The Gradle wrapper downloads and uses Gradle 9.6.0 automatically.
 
 ## Build
 

@@ -200,7 +200,9 @@ class WidgetConfigActivity : ComponentActivity() {
                                 readOnly = true,
                                 label = { Text("Countdown") },
                                 trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(dropdownExpanded) },
-                                modifier = Modifier.menuAnchor().fillMaxWidth()
+                                modifier = Modifier
+                                    .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
+                                    .fillMaxWidth()
                             )
                             ExposedDropdownMenu(
                                 expanded = dropdownExpanded,
