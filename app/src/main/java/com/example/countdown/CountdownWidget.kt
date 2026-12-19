@@ -155,7 +155,7 @@ private fun CountdownWidgetContent(
             Text(
                 text = if (config == null) "Tap to configure" else "Countdown unavailable · tap to choose another",
                 style = TextStyle(
-                    color = ColorProvider(Color(0xFF264653)),
+                    color = ColorProvider(Color(config?.textColorArgb ?: 0xFF264653.toInt())),
                     fontSize = 12.sp,
                     textAlign = TextAlign.Center
                 )
@@ -215,7 +215,7 @@ private fun CountdownWidgetContent(
                     text = name,
                     maxLines = 1,
                     style = TextStyle(
-                        color = ColorProvider(Color(0xFF264653)),
+                        color = ColorProvider(Color(config.textColorArgb)),
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center

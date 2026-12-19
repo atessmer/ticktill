@@ -77,6 +77,10 @@ class WidgetConfigActivity : ComponentActivity() {
                 )
             }
             var backgroundColorPickerOpen by remember { mutableStateOf(false) }
+            var selectedTextColor by remember {
+                mutableStateOf(existingConfig?.textColorArgb?.let(::Color) ?: Color(0xFF264653))
+            }
+            var textColorPickerOpen by remember { mutableStateOf(false) }
 
             LaunchedEffect(countdowns) {
                 if (countdowns.isNotEmpty() && countdowns.none { it.id == selectedId }) {
@@ -144,7 +148,8 @@ class WidgetConfigActivity : ComponentActivity() {
                                             id,
                                             excludeSkipped,
                                             selectedColor.toArgb(),
-                                            selectedBackgroundColor.toArgb()
+                                            selectedBackgroundColor.toArgb(),
+                                            selectedTextColor.toArgb()
                                         )
                                     )
                                     lifecycleScope.launch {
@@ -222,12 +227,16 @@ class WidgetConfigActivity : ComponentActivity() {
                             ),
                         )
 
-                        Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Column(
                                 modifier = Modifier.weight(1f),
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Text("Accent Color", style = MaterialTheme.typography.titleMedium)
+                                Text(
+                                    "Accent Color",
+                                    modifier = Modifier.height(40.dp),
+                                    style = MaterialTheme.typography.titleSmall
+                                )
                                 Box(
                                     modifier = Modifier
                                         .size(48.dp)
@@ -252,7 +261,11 @@ class WidgetConfigActivity : ComponentActivity() {
                                 modifier = Modifier.weight(1f),
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Text("Background Color", style = MaterialTheme.typography.titleMedium)
+                                Text(
+                                    "Background Color",
+                                    modifier = Modifier.height(40.dp),
+                                    style = MaterialTheme.typography.titleSmall
+                                )
                                 Box(
                                     modifier = Modifier
                                         .size(48.dp)
@@ -267,6 +280,35 @@ class WidgetConfigActivity : ComponentActivity() {
                                         Icon(
                                             Icons.Default.Edit,
                                             contentDescription = "Choose background color",
+                                            tint = Color.White
+                                        )
+                                    }
+                                }
+                            }
+
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(
+                                    "Label Text Color",
+                                    modifier = Modifier.height(40.dp),
+                                    style = MaterialTheme.typography.titleSmall
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .size(48.dp)
+                                        .clip(CircleShape)
+                                        .background(selectedTextColor)
+                                        .border(2.dp, MaterialTheme.colorScheme.onSurface, CircleShape)
+                                ) {
+                                    IconButton(
+                                        onClick = { textColorPickerOpen = true },
+                                        modifier = Modifier.fillMaxSize()
+                                    ) {
+                                        Icon(
+                                            Icons.Default.Edit,
+                                            contentDescription = "Choose label text color",
                                             tint = Color.White
                                         )
                                     }
@@ -354,6 +396,50 @@ class WidgetConfigActivity : ComponentActivity() {
                                 },
                                 dismissButton = {
                                     TextButton(onClick = { backgroundColorPickerOpen = false }) {
+                                        Text("Cancel")
+                                    }
+                                }
+                            )
+                        }
+
+                        if (textColorPickerOpen) {
+                            val pickerController = rememberColorPickerController()
+                            var pickerColor by remember(textColorPickerOpen) {
+                                mutableStateOf(selectedTextColor)
+                            }
+                            AlertDialog(
+                                onDismissRequest = { textColorPickerOpen = false },
+                                title = { Text("Choose Label Text Color") },
+                                text = {
+                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Box(
+                                            Modifier.fillMaxWidth().height(36.dp)
+                                                .clip(CircleShape).background(pickerColor)
+                                        )
+                                        HsvColorPicker(
+                                            modifier = Modifier.fillMaxWidth().height(240.dp),
+                                            controller = pickerController,
+                                            initialColor = selectedTextColor,
+                                            onColorChanged = { pickerColor = it.color }
+                                        )
+                                        AlphaSlider(
+                                            modifier = Modifier.fillMaxWidth().height(28.dp),
+                                            controller = pickerController
+                                        )
+                                        BrightnessSlider(
+                                            modifier = Modifier.fillMaxWidth().height(28.dp),
+                                            controller = pickerController
+                                        )
+                                    }
+                                },
+                                confirmButton = {
+                                    TextButton(onClick = {
+                                        selectedTextColor = pickerColor
+                                        textColorPickerOpen = false
+                                    }) { Text("Choose") }
+                                },
+                                dismissButton = {
+                                    TextButton(onClick = { textColorPickerOpen = false }) {
                                         Text("Cancel")
                                     }
                                 }

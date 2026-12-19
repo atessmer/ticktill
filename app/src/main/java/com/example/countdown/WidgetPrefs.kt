@@ -7,7 +7,8 @@ data class WidgetConfig(
     val countdownId: Long,
     val excludeSkippedDays: Boolean,
     val colorArgb: Int,
-    val backgroundColorArgb: Int
+    val backgroundColorArgb: Int,
+    val textColorArgb: Int
 )
 
 object WidgetPrefs {
@@ -19,6 +20,7 @@ object WidgetPrefs {
             .putBoolean("skip_$appWidgetId", config.excludeSkippedDays)
             .putInt("color_$appWidgetId", config.colorArgb)
             .putInt("background_color_$appWidgetId", config.backgroundColorArgb)
+            .putInt("text_color_$appWidgetId", config.textColorArgb)
             .commit()) { "Could not save widget configuration for widget $appWidgetId" }
     }
 
@@ -33,7 +35,8 @@ object WidgetPrefs {
             backgroundColorArgb = prefs.getInt(
                 "background_color_$appWidgetId",
                 (context.getColor(R.color.countdown_surface) and 0x00FFFFFF) or (0x80 shl 24)
-            )
+            ),
+            textColorArgb = prefs.getInt("text_color_$appWidgetId", 0xFF264653.toInt())
         )
     }
 
@@ -43,6 +46,7 @@ object WidgetPrefs {
             .remove("skip_$appWidgetId")
             .remove("color_$appWidgetId")
             .remove("background_color_$appWidgetId")
+            .remove("text_color_$appWidgetId")
             .apply()
     }
 }
