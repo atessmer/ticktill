@@ -172,8 +172,15 @@ private fun CountdownWidgetContent(
     val bitmapScale = min(1f, MAX_BITMAP_DIMENSION_PX / max(max(rawWidthPx, rawHeightPx), 1f))
     val widthPx = (rawWidthPx * bitmapScale).toInt().coerceAtLeast(32)
     val heightPx = (rawHeightPx * bitmapScale).toInt().coerceAtLeast(32)
-    val surfaceColorArgb = context.getColor(R.color.countdown_widget_surface)
-    val bitmap = remember(widthPx, heightPx, progress, config.colorArgb, widgetRevision) {
+    val surfaceColorArgb = config.backgroundColorArgb
+    val bitmap = remember(
+        widthPx,
+        heightPx,
+        progress,
+        config.colorArgb,
+        config.backgroundColorArgb,
+        widgetRevision
+    ) {
         WidgetBorderRenderer.render(
             widthPx = widthPx,
             heightPx = heightPx,

@@ -1,11 +1,13 @@
 package com.example.countdown.widget
 
 import android.content.Context
+import com.example.countdown.R
 
 data class WidgetConfig(
     val countdownId: Long,
     val excludeSkippedDays: Boolean,
-    val colorArgb: Int
+    val colorArgb: Int,
+    val backgroundColorArgb: Int
 )
 
 object WidgetPrefs {
@@ -16,6 +18,7 @@ object WidgetPrefs {
             .putLong("id_$appWidgetId", config.countdownId)
             .putBoolean("skip_$appWidgetId", config.excludeSkippedDays)
             .putInt("color_$appWidgetId", config.colorArgb)
+            .putInt("background_color_$appWidgetId", config.backgroundColorArgb)
             .commit()) { "Could not save widget configuration for widget $appWidgetId" }
     }
 
@@ -26,7 +29,11 @@ object WidgetPrefs {
         return WidgetConfig(
             countdownId = id,
             excludeSkippedDays = prefs.getBoolean("skip_$appWidgetId", true),
-            colorArgb = prefs.getInt("color_$appWidgetId", 0xFF264653.toInt())
+            colorArgb = prefs.getInt("color_$appWidgetId", 0xFF264653.toInt()),
+            backgroundColorArgb = prefs.getInt(
+                "background_color_$appWidgetId",
+                (context.getColor(R.color.countdown_surface) and 0x00FFFFFF) or (0x80 shl 24)
+            )
         )
     }
 
@@ -35,6 +42,7 @@ object WidgetPrefs {
             .remove("id_$appWidgetId")
             .remove("skip_$appWidgetId")
             .remove("color_$appWidgetId")
+            .remove("background_color_$appWidgetId")
             .apply()
     }
 }

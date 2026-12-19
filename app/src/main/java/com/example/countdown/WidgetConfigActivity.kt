@@ -32,6 +32,7 @@ import com.github.skydoves.colorpicker.compose.BrightnessSlider
 import com.github.skydoves.colorpicker.compose.rememberColorPickerController
 import com.example.countdown.data.AppDatabase
 import com.example.countdown.domain.CountdownCalculator
+import com.example.countdown.R
 import com.example.countdown.ui.CountdownTheme
 import com.example.countdown.ui.CountdownCard
 import com.example.countdown.ui.CountdownEditorScreen
@@ -69,6 +70,13 @@ class WidgetConfigActivity : ComponentActivity() {
                 mutableStateOf(existingConfig?.colorArgb?.let(::Color) ?: Color(0xFF264653))
             }
             var colorPickerOpen by remember { mutableStateOf(false) }
+            var selectedBackgroundColor by remember {
+                mutableStateOf(
+                    existingConfig?.backgroundColorArgb?.let(::Color)
+                        ?: Color(getColor(R.color.countdown_surface)).copy(alpha = 0.5f)
+                )
+            }
+            var backgroundColorPickerOpen by remember { mutableStateOf(false) }
 
             LaunchedEffect(countdowns) {
                 if (countdowns.isNotEmpty() && countdowns.none { it.id == selectedId }) {
@@ -132,7 +140,12 @@ class WidgetConfigActivity : ComponentActivity() {
                                     WidgetPrefs.saveConfig(
                                         this@WidgetConfigActivity,
                                         appWidgetId,
-                                        WidgetConfig(id, excludeSkipped, selectedColor.toArgb())
+                                        WidgetConfig(
+                                            id,
+                                            excludeSkipped,
+                                            selectedColor.toArgb(),
+                                            selectedBackgroundColor.toArgb()
+                                        )
                                     )
                                     lifecycleScope.launch {
                                         CountdownWidget.update(this@WidgetConfigActivity, appWidgetId)
@@ -209,23 +222,55 @@ class WidgetConfigActivity : ComponentActivity() {
                             ),
                         )
 
-                        Text("Accent Color", style = MaterialTheme.typography.titleMedium)
-                        Box(
-                            modifier = Modifier
-                                .size(48.dp)
-                                .clip(CircleShape)
-                                .background(selectedColor)
-                                .border(2.dp, MaterialTheme.colorScheme.onSurface, CircleShape)
-                        ) {
-                            IconButton(
-                                onClick = { colorPickerOpen = true },
-                                modifier = Modifier.fillMaxSize()
+                        Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Icon(
-                                    Icons.Default.Edit,
-                                    contentDescription = "Choose accent color",
-                                    tint = Color.White
-                                )
+                                Text("Accent Color", style = MaterialTheme.typography.titleMedium)
+                                Box(
+                                    modifier = Modifier
+                                        .size(48.dp)
+                                        .clip(CircleShape)
+                                        .background(selectedColor)
+                                        .border(2.dp, MaterialTheme.colorScheme.onSurface, CircleShape)
+                                ) {
+                                    IconButton(
+                                        onClick = { colorPickerOpen = true },
+                                        modifier = Modifier.fillMaxSize()
+                                    ) {
+                                        Icon(
+                                            Icons.Default.Edit,
+                                            contentDescription = "Choose accent color",
+                                            tint = Color.White
+                                        )
+                                    }
+                                }
+                            }
+
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text("Background Color", style = MaterialTheme.typography.titleMedium)
+                                Box(
+                                    modifier = Modifier
+                                        .size(48.dp)
+                                        .clip(CircleShape)
+                                        .background(selectedBackgroundColor)
+                                        .border(2.dp, MaterialTheme.colorScheme.onSurface, CircleShape)
+                                ) {
+                                    IconButton(
+                                        onClick = { backgroundColorPickerOpen = true },
+                                        modifier = Modifier.fillMaxSize()
+                                    ) {
+                                        Icon(
+                                            Icons.Default.Edit,
+                                            contentDescription = "Choose background color",
+                                            tint = Color.White
+                                        )
+                                    }
+                                }
                             }
                         }
 
@@ -267,6 +312,50 @@ class WidgetConfigActivity : ComponentActivity() {
                                 },
                                 dismissButton = {
                                     TextButton(onClick = { colorPickerOpen = false }) { Text("Cancel") }
+                                }
+                            )
+                        }
+
+                        if (backgroundColorPickerOpen) {
+                            val pickerController = rememberColorPickerController()
+                            var pickerColor by remember(backgroundColorPickerOpen) {
+                                mutableStateOf(selectedBackgroundColor)
+                            }
+                            AlertDialog(
+                                onDismissRequest = { backgroundColorPickerOpen = false },
+                                title = { Text("Choose Background Color") },
+                                text = {
+                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Box(
+                                            Modifier.fillMaxWidth().height(36.dp)
+                                                .clip(CircleShape).background(pickerColor)
+                                        )
+                                        HsvColorPicker(
+                                            modifier = Modifier.fillMaxWidth().height(240.dp),
+                                            controller = pickerController,
+                                            initialColor = selectedBackgroundColor,
+                                            onColorChanged = { pickerColor = it.color }
+                                        )
+                                        AlphaSlider(
+                                            modifier = Modifier.fillMaxWidth().height(28.dp),
+                                            controller = pickerController
+                                        )
+                                        BrightnessSlider(
+                                            modifier = Modifier.fillMaxWidth().height(28.dp),
+                                            controller = pickerController
+                                        )
+                                    }
+                                },
+                                confirmButton = {
+                                    TextButton(onClick = {
+                                        selectedBackgroundColor = pickerColor
+                                        backgroundColorPickerOpen = false
+                                    }) { Text("Choose") }
+                                },
+                                dismissButton = {
+                                    TextButton(onClick = { backgroundColorPickerOpen = false }) {
+                                        Text("Cancel")
+                                    }
                                 }
                             )
                         }
