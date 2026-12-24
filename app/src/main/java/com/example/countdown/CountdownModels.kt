@@ -12,6 +12,7 @@ import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
 private val dateFormat = DateTimeFormatter.ofPattern("MM/dd/yyyy")
+private val dateTimeFormat = DateTimeFormatter.ofPattern("MM/dd/yyyy h:mm a")
 
 @Serializable
 data class SkipDateRange(
@@ -31,9 +32,11 @@ data class CountdownEntity(
     val startDateTime: LocalDateTime,
     val endDateTime: LocalDateTime,
     val skippedDaysOfWeek: Set<DayOfWeek> = emptySet(),
-    val skippedDateRanges: List<SkipDateRange> = emptyList()
+    val skippedDateRanges: List<SkipDateRange> = emptyList(),
+    val countUp: Boolean = false
 ) {
     fun formatStartDate(): String = startDateTime.toLocalDate().format(dateFormat)
+    fun formatStartDateTime(): String = startDateTime.format(dateTimeFormat)
     fun formatEndDate(): String = endDateTime.toLocalDate().format(dateFormat)
 }
 

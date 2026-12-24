@@ -31,6 +31,17 @@ object CountdownCalculator {
 
     fun calculate(entity: CountdownEntity, now: LocalDateTime = LocalDateTime.now()): CountdownStatus {
         val start = entity.startDateTime
+        if (entity.countUp) {
+            val elapsedWall = Duration.between(start, now).coerceAtLeast(Duration.ZERO)
+            val elapsedActive = calculateActiveDuration(start, now.coerceAtLeast(start), entity)
+            return CountdownStatus(
+                wallClockRemaining = toBreakdown(elapsedWall),
+                workingRemaining = toBreakdown(elapsedActive),
+                wallClockProgress = 0f,
+                workingProgress = 0f,
+                isFinished = false
+            )
+        }
         val end = entity.endDateTime
         val effectiveNow = now.coerceIn(start, end)
         val isFinished = !now.isBefore(end)

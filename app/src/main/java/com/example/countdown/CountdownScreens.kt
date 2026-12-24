@@ -177,13 +177,25 @@ fun CountdownCard(
             }
 
             // Wall Clock Time
-            Text(
-                text = if (status.isFinished) "Expired" else "${status.wallClockRemaining.formatFull()}",
-                style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.error,
-                modifier = Modifier.fillMaxWidth(),
-                textAlign = TextAlign.Center
-            )
+            Column(
+               verticalArrangement = Arrangement.spacedBy(0.dp)
+            ) {
+               Text(
+                   text = if (status.isFinished) "Expired" else "${status.wallClockRemaining.formatFull()}",
+                   style = MaterialTheme.typography.headlineSmall,
+                   color = MaterialTheme.colorScheme.error,
+                   modifier = Modifier.fillMaxWidth(),
+                   textAlign = TextAlign.Center
+               )
+               if (entity.countUp) {
+                   Text(
+                       text = "Elapsed",
+                       style = MaterialTheme.typography.labelLarge,
+                       modifier = Modifier.fillMaxWidth(),
+                       textAlign = TextAlign.Center
+                   )
+               }
+            }
 
             Column(modifier = Modifier.fillMaxWidth()) {
                 Row(
@@ -192,12 +204,12 @@ fun CountdownCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Target Date:",
+                        text = if (entity.countUp) "Started:" else "Target Date:",
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Medium,
                     )
                     Text(
-                        text = "${entity.formatEndDate()}",
+                        text = if (entity.countUp) entity.formatStartDateTime() else entity.formatEndDate(),
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 }
@@ -295,13 +307,14 @@ fun CountdownEditorScreen(
     val isNewCountdown = existing == null || existing.id == 0L
     var name by remember { mutableStateOf(existing?.name ?: "") }
     var startDateTime by remember { mutableStateOf(existing?.startDateTime ?: LocalDateTime.now()) }
+    var countUp by remember { mutableStateOf(existing?.countUp ?: false) }
     var endDateTime by remember {
         mutableStateOf(existing?.endDateTime ?: LocalDateTime.now().plusDays(14))
     }
     var skippedDays by remember { mutableStateOf(existing?.skippedDaysOfWeek ?: emptySet()) }
     var skipRanges by remember { mutableStateOf(existing?.skippedDateRanges ?: emptyList()) }
 
-    val isDateValid = endDateTime.isAfter(startDateTime)
+    val isDateValid = countUp || endDateTime.isAfter(startDateTime)
     val areRangesValid = skipRanges.all { !it.endDate.isBefore(it.startDate) }
     val canSave = name.isNotBlank() && isDateValid && areRangesValid
 
@@ -343,7 +356,8 @@ fun CountdownEditorScreen(
                                     startDateTime = startDateTime,
                                     endDateTime = endDateTime,
                                     skippedDaysOfWeek = skippedDays,
-                                    skippedDateRanges = skipRanges
+                                    skippedDateRanges = skipRanges,
+                                    countUp = countUp
                                 )
                             )
                         }
@@ -367,19 +381,42 @@ fun CountdownEditorScreen(
                 modifier = Modifier.fillMaxWidth()
             )
 
+            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                listOf("Count Down", "Count Up").forEachIndexed { index, title ->
+                    SegmentedButton(
+                        selected = countUp == (index == 1),
+                        onClick = { countUp = index == 1 },
+                        shape = SegmentedButtonDefaults.itemShape(index, 2),
+                        icon = {},
+                        colors = SegmentedButtonDefaults.colors(
+                           activeContainerColor = MaterialTheme.colorScheme.primary,
+                           activeContentColor = MaterialTheme.colorScheme.secondary,
+                           activeBorderColor = MaterialTheme.colorScheme.primary,
+                           inactiveContainerColor = androidx.compose.ui.graphics.Color.Transparent,
+                           inactiveContentColor = MaterialTheme.colorScheme.primary,
+                           inactiveBorderColor = MaterialTheme.colorScheme.primary,
+                        ),
+                    ) {
+                        Text(title)
+                    }
+                }
+            }
+
             // Start & End Date/Time Pickers (Simplified buttons opening Material DatePicker/TimePicker)
             DateTimePickerRow(
                 label = "Start",
                 dateTime = startDateTime,
                 onDateTimeChanged = { startDateTime = it }
             )
-            DateTimePickerRow(
-                label = "End",
-                dateTime = endDateTime,
-                onDateTimeChanged = { endDateTime = it }
-            )
+            if (!countUp) {
+                DateTimePickerRow(
+                    label = "End",
+                    dateTime = endDateTime,
+                    onDateTimeChanged = { endDateTime = it }
+                )
+            }
 
-            if (!isDateValid) {
+            if (!countUp && !isDateValid) {
                 Text(
                     "End date/time must be after start date/time.",
                     color = MaterialTheme.colorScheme.error,
@@ -404,7 +441,7 @@ fun CountdownEditorScreen(
                         },
                         label = { Text(day.name.take(3)) },
                         colors = FilterChipDefaults.filterChipColors(
-                            containerColor = MaterialTheme.colorScheme.surface,
+                            containerColor = androidx.compose.ui.graphics.Color.Transparent,
                             labelColor = MaterialTheme.colorScheme.primary,
                             selectedContainerColor = MaterialTheme.colorScheme.primary,
                             selectedLabelColor = MaterialTheme.colorScheme.secondary
