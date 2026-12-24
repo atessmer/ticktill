@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -336,6 +338,7 @@ private fun ColorPickerDialog(
                     initialColor = initialColor,
                     onColorChanged = { pickerColor = it.color }
                 )
+                ColorHexInput(pickerColor) { pickerColor = it }
                 AlphaSlider(
                     modifier = Modifier.fillMaxWidth().height(28.dp),
                     controller = pickerController
@@ -353,4 +356,57 @@ private fun ColorPickerDialog(
             TextButton(onClick = onDismiss) { Text("Cancel") }
         }
     )
+}
+
+@Composable
+private fun ColorHexInput(color: Color, onColorChange: (Color) -> Unit) {
+    val clipboard = LocalClipboardManager.current
+    var hexValue by remember { mutableStateOf(color.toRgbaHex()) }
+    LaunchedEffect(color) { hexValue = color.toRgbaHex() }
+
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        OutlinedTextField(
+            value = hexValue,
+            onValueChange = { value ->
+                hexValue = value
+                parseRgbaHex(value)?.let(onColorChange)
+            },
+            label = { Text("RGBA hex") },
+            singleLine = true,
+            modifier = Modifier.weight(1f)
+        )
+        TextButton(onClick = { clipboard.setText(AnnotatedString(color.toRgbaHex())) }) {
+            Text("Copy")
+        }
+    }
+}
+
+private fun Color.toRgbaHex(): String {
+    val argb = toArgb()
+    return "#%02X%02X%02X%02X".format(
+        (argb shr 16) and 0xFF,
+        (argb shr 8) and 0xFF,
+        argb and 0xFF,
+        (argb ushr 24) and 0xFF
+    )
+}
+
+private fun parseRgbaHex(value: String): Color? {
+    val hex = value.removePrefix("#")
+    return try {
+        when (hex.length) {
+            6 -> Color((0xFF shl 24) or hex.toLong(16).toInt())
+            8 -> {
+                val rgba = hex.toLong(16)
+                val red = ((rgba shr 24) and 0xFF).toInt()
+                val green = ((rgba shr 16) and 0xFF).toInt()
+                val blue = ((rgba shr 8) and 0xFF).toInt()
+                val alpha = (rgba and 0xFF).toInt()
+                Color((alpha shl 24) or (red shl 16) or (green shl 8) or blue)
+            }
+            else -> null
+        }
+    } catch (_: NumberFormatException) {
+        null
+    }
 }
