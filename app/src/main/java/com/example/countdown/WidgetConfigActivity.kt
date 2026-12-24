@@ -67,21 +67,18 @@ class WidgetConfigActivity : ComponentActivity() {
             var selectedId by remember { mutableStateOf(existingConfig?.countdownId) }
             var editingCountdown by remember { mutableStateOf<com.example.countdown.data.CountdownEntity?>(null) }
             var excludeSkipped by remember { mutableStateOf(existingConfig?.excludeSkippedDays ?: true) }
-            var selectedColor by remember {
+            var selectedAccentColor by remember {
                 mutableStateOf(existingConfig?.colorArgb?.let(::Color) ?: Color(0xFF264653))
             }
-            var colorPickerOpen by remember { mutableStateOf(false) }
             var selectedBackgroundColor by remember {
                 mutableStateOf(
                     existingConfig?.backgroundColorArgb?.let(::Color)
                         ?: Color(getColor(R.color.countdown_surface)).copy(alpha = 0.5f)
                 )
             }
-            var backgroundColorPickerOpen by remember { mutableStateOf(false) }
             var selectedTextColor by remember {
                 mutableStateOf(existingConfig?.textColorArgb?.let(::Color) ?: Color(0xFF264653))
             }
-            var textColorPickerOpen by remember { mutableStateOf(false) }
 
             LaunchedEffect(countdowns) {
                 if (countdowns.isNotEmpty() && countdowns.none { it.id == selectedId }) {
@@ -148,7 +145,7 @@ class WidgetConfigActivity : ComponentActivity() {
                                         WidgetConfig(
                                             id,
                                             excludeSkipped,
-                                            selectedColor.toArgb(),
+                                            selectedAccentColor.toArgb(),
                                             selectedBackgroundColor.toArgb(),
                                             selectedTextColor.toArgb()
                                         )
@@ -234,227 +231,23 @@ class WidgetConfigActivity : ComponentActivity() {
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceEvenly
                         ) {
-                            Column(
+                            ColorPickerSetting(
                                 modifier = Modifier.weight(1f),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Text(
-                                    "Accent",
-                                    modifier = Modifier.height(40.dp),
-                                    style = MaterialTheme.typography.titleSmall,
-                                    textAlign = TextAlign.Center
-                                )
-                                Box(
-                                    modifier = Modifier
-                                        .size(48.dp)
-                                        .clip(CircleShape)
-                                        .background(selectedColor)
-                                        .border(2.dp, MaterialTheme.colorScheme.onSurface, CircleShape)
-                                ) {
-                                    IconButton(
-                                        onClick = { colorPickerOpen = true },
-                                        modifier = Modifier.fillMaxSize()
-                                    ) {
-                                        Icon(
-                                            Icons.Default.Edit,
-                                            contentDescription = "Choose accent color",
-                                            tint = Color.White
-                                        )
-                                    }
-                                }
-                            }
-
-                            Column(
-                                modifier = Modifier.weight(1f),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Text(
-                                    "Background",
-                                    modifier = Modifier.height(40.dp),
-                                    style = MaterialTheme.typography.titleSmall,
-                                    textAlign = TextAlign.Center
-                                )
-                                Box(
-                                    modifier = Modifier
-                                        .size(48.dp)
-                                        .clip(CircleShape)
-                                        .background(selectedBackgroundColor)
-                                        .border(2.dp, MaterialTheme.colorScheme.onSurface, CircleShape)
-                                ) {
-                                    IconButton(
-                                        onClick = { backgroundColorPickerOpen = true },
-                                        modifier = Modifier.fillMaxSize()
-                                    ) {
-                                        Icon(
-                                            Icons.Default.Edit,
-                                            contentDescription = "Choose background color",
-                                            tint = Color.White
-                                        )
-                                    }
-                                }
-                            }
-
-                            Column(
-                                modifier = Modifier.weight(1f),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Text(
-                                    "Label Text",
-                                    modifier = Modifier.height(40.dp),
-                                    style = MaterialTheme.typography.titleSmall,
-                                    textAlign = TextAlign.Center
-                                )
-                                Box(
-                                    modifier = Modifier
-                                        .size(48.dp)
-                                        .clip(CircleShape)
-                                        .background(selectedTextColor)
-                                        .border(2.dp, MaterialTheme.colorScheme.onSurface, CircleShape)
-                                ) {
-                                    IconButton(
-                                        onClick = { textColorPickerOpen = true },
-                                        modifier = Modifier.fillMaxSize()
-                                    ) {
-                                        Icon(
-                                            Icons.Default.Edit,
-                                            contentDescription = "Choose label text color",
-                                            tint = Color.White
-                                        )
-                                    }
-                                }
-                            }
-                        }
-
-                        if (colorPickerOpen) {
-                            val pickerController = rememberColorPickerController()
-                            var pickerColor by remember(colorPickerOpen) {
-                                mutableStateOf(selectedColor)
-                            }
-                            AlertDialog(
-                                onDismissRequest = { colorPickerOpen = false },
-                                title = { Text("Choose Accent Color") },
-                                text = {
-                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        Box(
-                                            Modifier.fillMaxWidth().height(36.dp)
-                                                .clip(CircleShape).background(pickerColor)
-                                        )
-                                        HsvColorPicker(
-                                            modifier = Modifier.fillMaxWidth().height(240.dp),
-                                            controller = pickerController,
-                                            initialColor = selectedColor,
-                                            onColorChanged = { pickerColor = it.color }
-                                        )
-                                        AlphaSlider(
-                                            modifier = Modifier.fillMaxWidth().height(28.dp),
-                                            controller = pickerController
-                                        )
-                                        BrightnessSlider(
-                                            modifier = Modifier.fillMaxWidth().height(28.dp),
-                                            controller = pickerController
-                                        )
-                                    }
-                                },
-                                confirmButton = {
-                                    TextButton(onClick = {
-                                        selectedColor = pickerColor
-                                        colorPickerOpen = false
-                                    }) { Text("Choose") }
-                                },
-                                dismissButton = {
-                                    TextButton(onClick = { colorPickerOpen = false }) { Text("Cancel") }
-                                }
+                                title = "Accent",
+                                color = selectedAccentColor,
+                                onColorSelected = { selectedAccentColor = it }
                             )
-                        }
-
-                        if (backgroundColorPickerOpen) {
-                            val pickerController = rememberColorPickerController()
-                            var pickerColor by remember(backgroundColorPickerOpen) {
-                                mutableStateOf(selectedBackgroundColor)
-                            }
-                            AlertDialog(
-                                onDismissRequest = { backgroundColorPickerOpen = false },
-                                title = { Text("Choose Background Color") },
-                                text = {
-                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        Box(
-                                            Modifier.fillMaxWidth().height(36.dp)
-                                                .clip(CircleShape).background(pickerColor)
-                                        )
-                                        HsvColorPicker(
-                                            modifier = Modifier.fillMaxWidth().height(240.dp),
-                                            controller = pickerController,
-                                            initialColor = selectedBackgroundColor,
-                                            onColorChanged = { pickerColor = it.color }
-                                        )
-                                        AlphaSlider(
-                                            modifier = Modifier.fillMaxWidth().height(28.dp),
-                                            controller = pickerController
-                                        )
-                                        BrightnessSlider(
-                                            modifier = Modifier.fillMaxWidth().height(28.dp),
-                                            controller = pickerController
-                                        )
-                                    }
-                                },
-                                confirmButton = {
-                                    TextButton(onClick = {
-                                        selectedBackgroundColor = pickerColor
-                                        backgroundColorPickerOpen = false
-                                    }) { Text("Choose") }
-                                },
-                                dismissButton = {
-                                    TextButton(onClick = { backgroundColorPickerOpen = false }) {
-                                        Text("Cancel")
-                                    }
-                                }
+                            ColorPickerSetting(
+                                modifier = Modifier.weight(1f),
+                                title = "Background",
+                                color = selectedBackgroundColor,
+                                onColorSelected = { selectedBackgroundColor = it }
                             )
-                        }
-
-                        if (textColorPickerOpen) {
-                            val pickerController = rememberColorPickerController()
-                            var pickerColor by remember(textColorPickerOpen) {
-                                mutableStateOf(selectedTextColor)
-                            }
-                            AlertDialog(
-                                onDismissRequest = { textColorPickerOpen = false },
-                                title = { Text("Choose Label Text Color") },
-                                text = {
-                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        Box(
-                                            Modifier.fillMaxWidth().height(36.dp)
-                                                .clip(CircleShape).background(pickerColor)
-                                        )
-                                        HsvColorPicker(
-                                            modifier = Modifier.fillMaxWidth().height(240.dp),
-                                            controller = pickerController,
-                                            initialColor = selectedTextColor,
-                                            onColorChanged = { pickerColor = it.color }
-                                        )
-                                        AlphaSlider(
-                                            modifier = Modifier.fillMaxWidth().height(28.dp),
-                                            controller = pickerController
-                                        )
-                                        BrightnessSlider(
-                                            modifier = Modifier.fillMaxWidth().height(28.dp),
-                                            controller = pickerController
-                                        )
-                                    }
-                                },
-                                confirmButton = {
-                                    TextButton(onClick = {
-                                        selectedTextColor = pickerColor
-                                        textColorPickerOpen = false
-                                    }) { Text("Choose") }
-                                },
-                                dismissButton = {
-                                    TextButton(onClick = { textColorPickerOpen = false }) {
-                                        Text("Cancel")
-                                    }
-                                }
+                            ColorPickerSetting(
+                                modifier = Modifier.weight(1f),
+                                title = "Label Text",
+                                color = selectedTextColor,
+                                onColorSelected = { selectedTextColor = it }
                             )
                         }
 
@@ -463,4 +256,101 @@ class WidgetConfigActivity : ComponentActivity() {
             }
         }
     }
+}
+
+@Composable
+private fun ColorPickerSetting(
+    modifier: Modifier = Modifier,
+    title: String,
+    color: Color,
+    onColorSelected: (Color) -> Unit
+) {
+    var pickerOpen by remember { mutableStateOf(false) }
+
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text(
+            title,
+            modifier = Modifier.height(40.dp),
+            style = MaterialTheme.typography.titleSmall,
+            textAlign = TextAlign.Center
+        )
+        Box(
+            modifier = Modifier
+                .size(48.dp)
+                .clip(CircleShape)
+                .background(color)
+                .border(2.dp, MaterialTheme.colorScheme.onSurface, CircleShape)
+        ) {
+            IconButton(
+                onClick = { pickerOpen = true },
+                modifier = Modifier.fillMaxSize()
+            ) {
+                Icon(
+                    Icons.Default.Edit,
+                    contentDescription = "Choose $title color",
+                    tint = Color.White
+                )
+            }
+        }
+    }
+
+    if (pickerOpen) {
+        ColorPickerDialog(
+            title = "Choose $title Color",
+            initialColor = color,
+            onDismiss = { pickerOpen = false },
+            onChoose = {
+                onColorSelected(it)
+                pickerOpen = false
+            }
+        )
+    }
+}
+
+@Composable
+private fun ColorPickerDialog(
+    title: String,
+    initialColor: Color,
+    onDismiss: () -> Unit,
+    onChoose: (Color) -> Unit
+) {
+    val pickerController = rememberColorPickerController()
+    var pickerColor by remember { mutableStateOf(initialColor) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box(
+                    Modifier.fillMaxWidth().height(36.dp)
+                        .clip(CircleShape).background(pickerColor)
+                )
+                HsvColorPicker(
+                    modifier = Modifier.fillMaxWidth().height(240.dp),
+                    controller = pickerController,
+                    initialColor = initialColor,
+                    onColorChanged = { pickerColor = it.color }
+                )
+                AlphaSlider(
+                    modifier = Modifier.fillMaxWidth().height(28.dp),
+                    controller = pickerController
+                )
+                BrightnessSlider(
+                    modifier = Modifier.fillMaxWidth().height(28.dp),
+                    controller = pickerController
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onChoose(pickerColor) }) { Text("Choose") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel") }
+        }
+    )
 }
