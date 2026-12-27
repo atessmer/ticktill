@@ -1,0 +1,12 @@
+<resources>
+    <style name="Theme.Countdown" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">#264653</item>
+        <item name="android:navigationBarColor">#FCE3D0</item>
+        <item name="android:statusBarColor">#FCE3D0</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowBackground">@drawable/launch_screen_background</item>
+        <item name="android:windowSplashScreenBackground">#FCE3D0</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_vector</item>
+    </style>
+</resources>
