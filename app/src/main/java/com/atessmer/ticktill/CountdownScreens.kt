@@ -46,7 +46,7 @@ fun CountdownListScreen(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.surface,
         topBar = { TopAppBar(
-            title = { Text(appName) },
+            title = { Text("$appName: Countdowns") },
             colors = TopAppBarDefaults.topAppBarColors(
                 titleContentColor = MaterialTheme.colorScheme.primary
             ),
