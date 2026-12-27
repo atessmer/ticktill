@@ -1,6 +1,6 @@
-package com.example.countdown.domain
+package com.atessmer.ticktill.domain
 
-import com.example.countdown.data.CountdownEntity
+import com.atessmer.ticktill.data.CountdownEntity
 import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime

@@ -1,4 +1,4 @@
-package com.example.countdown.widget
+package com.atessmer.ticktill.widget
 
 import android.appwidget.AppWidgetManager
 import android.content.Context
@@ -43,10 +43,10 @@ import androidx.glance.text.TextAlign
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import androidx.glance.state.PreferencesGlanceStateDefinition
-import com.example.countdown.R
-import com.example.countdown.data.AppDatabase
-import com.example.countdown.domain.CountdownCalculator
-import com.example.countdown.domain.CountdownStatus
+import com.atessmer.ticktill.R
+import com.atessmer.ticktill.data.AppDatabase
+import com.atessmer.ticktill.domain.CountdownCalculator
+import com.atessmer.ticktill.domain.CountdownStatus
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.max

@@ -1,7 +1,7 @@
-package com.example.countdown.widget
+package com.atessmer.ticktill.widget
 
 import android.content.Context
-import com.example.countdown.R
+import com.atessmer.ticktill.R
 
 data class WidgetConfig(
     val countdownId: Long,

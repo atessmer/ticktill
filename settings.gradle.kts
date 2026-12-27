@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "Countdown"
+rootProject.name = "TickTill"
 include(":app")

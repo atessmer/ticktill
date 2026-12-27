@@ -1,6 +1,6 @@
-# Countdown
+# TickTill
 
-Countdown is an Android app for creating countdowns with optional skipped weekdays and date ranges. It shows wall clock and active time remaining, and includes a configurable home screen widget.
+TickTill is an Android app for creating countdowns with optional skipped weekdays and date ranges. It shows wall clock and active time remaining, and includes a configurable home screen widget.
 
 ## Requirements
 

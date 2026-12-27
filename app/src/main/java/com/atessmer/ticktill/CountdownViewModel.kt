@@ -1,11 +1,11 @@
-package com.example.countdown.ui
+package com.atessmer.ticktill.ui
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.countdown.data.AppDatabase
-import com.example.countdown.data.CountdownEntity
-import com.example.countdown.widget.CountdownWidget
+import com.atessmer.ticktill.data.AppDatabase
+import com.atessmer.ticktill.data.CountdownEntity
+import com.atessmer.ticktill.widget.CountdownWidget
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch

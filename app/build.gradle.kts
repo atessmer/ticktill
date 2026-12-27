@@ -6,7 +6,7 @@ plugins {
 }
 
 android {
-    namespace = "com.example.countdown"
+    namespace = "com.atessmer.ticktill"
     compileSdk {
        version = release(37) {
           minorApiLevel = 2
@@ -14,7 +14,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.example.countdown"
+        applicationId = "com.atessmer.ticktill"
         minSdk = 24
         targetSdk = 35
         versionCode = 1

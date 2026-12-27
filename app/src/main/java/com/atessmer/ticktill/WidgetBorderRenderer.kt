@@ -1,4 +1,4 @@
-package com.example.countdown.widget
+package com.atessmer.ticktill.widget
 
 import android.graphics.Bitmap
 import android.graphics.Canvas

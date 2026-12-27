@@ -1,4 +1,4 @@
-package com.example.countdown.widget
+package com.atessmer.ticktill.widget
 
 import android.app.Activity
 import android.appwidget.AppWidgetManager
@@ -33,12 +33,12 @@ import com.github.skydoves.colorpicker.compose.HsvColorPicker
 import com.github.skydoves.colorpicker.compose.AlphaSlider
 import com.github.skydoves.colorpicker.compose.BrightnessSlider
 import com.github.skydoves.colorpicker.compose.rememberColorPickerController
-import com.example.countdown.data.AppDatabase
-import com.example.countdown.domain.CountdownCalculator
-import com.example.countdown.R
-import com.example.countdown.ui.CountdownTheme
-import com.example.countdown.ui.CountdownCard
-import com.example.countdown.ui.CountdownEditorScreen
+import com.atessmer.ticktill.data.AppDatabase
+import com.atessmer.ticktill.domain.CountdownCalculator
+import com.atessmer.ticktill.R
+import com.atessmer.ticktill.ui.CountdownTheme
+import com.atessmer.ticktill.ui.CountdownCard
+import com.atessmer.ticktill.ui.CountdownEditorScreen
 import java.time.LocalDateTime
 import kotlinx.coroutines.launch
 
@@ -67,7 +67,7 @@ class WidgetConfigActivity : ComponentActivity() {
             val countdowns by dao.getAllCountdowns().collectAsState(initial = emptyList())
 
             var selectedId by remember { mutableStateOf(existingConfig?.countdownId) }
-            var editingCountdown by remember { mutableStateOf<com.example.countdown.data.CountdownEntity?>(null) }
+            var editingCountdown by remember { mutableStateOf<com.atessmer.ticktill.data.CountdownEntity?>(null) }
             var excludeSkipped by remember { mutableStateOf(existingConfig?.excludeSkippedDays ?: true) }
             var selectedAccentColor by remember {
                 mutableStateOf(existingConfig?.colorArgb?.let(::Color) ?: Color(0xFF264653))

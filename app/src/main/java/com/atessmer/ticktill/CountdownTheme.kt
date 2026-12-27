@@ -1,12 +1,12 @@
-package com.example.countdown.ui
+package com.atessmer.ticktill.ui
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.colorResource
-import com.example.countdown.R
-import com.example.countdown.ui.theme.AppTypography
+import com.atessmer.ticktill.R
+import com.atessmer.ticktill.ui.theme.AppTypography
 
 @Composable
 fun CountdownTheme(content: @Composable () -> Unit) {

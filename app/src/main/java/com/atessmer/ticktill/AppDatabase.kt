@@ -1,4 +1,4 @@
-package com.example.countdown.data
+package com.atessmer.ticktill.data
 
 import androidx.room.*
 import androidx.room.migration.Migration

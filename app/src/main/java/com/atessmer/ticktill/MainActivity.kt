@@ -1,4 +1,4 @@
-package com.example.countdown
+package com.atessmer.ticktill
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -9,11 +9,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.*
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.countdown.data.CountdownEntity
-import com.example.countdown.ui.CountdownEditorScreen
-import com.example.countdown.ui.CountdownListScreen
-import com.example.countdown.ui.CountdownTheme
-import com.example.countdown.ui.CountdownViewModel
+import com.atessmer.ticktill.data.CountdownEntity
+import com.atessmer.ticktill.ui.CountdownEditorScreen
+import com.atessmer.ticktill.ui.CountdownListScreen
+import com.atessmer.ticktill.ui.CountdownTheme
+import com.atessmer.ticktill.ui.CountdownViewModel
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {

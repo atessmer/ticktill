@@ -1,4 +1,4 @@
-package com.example.countdown.ui
+package com.atessmer.ticktill.ui
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
@@ -26,10 +26,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.example.countdown.R
-import com.example.countdown.data.CountdownEntity
-import com.example.countdown.data.SkipDateRange
-import com.example.countdown.domain.CountdownCalculator
+import com.atessmer.ticktill.R
+import com.atessmer.ticktill.data.CountdownEntity
+import com.atessmer.ticktill.data.SkipDateRange
+import com.atessmer.ticktill.domain.CountdownCalculator
 import java.time.*
 import java.time.format.DateTimeFormatter
 
@@ -85,7 +85,7 @@ fun CountdownListScreen(
 @Composable
 fun CountdownCard(
     entity: CountdownEntity,
-    status: com.example.countdown.domain.CountdownStatus,
+    status: com.atessmer.ticktill.domain.CountdownStatus,
     onEdit: () -> Unit,
     onDuplicate: () -> Unit,
     onDelete: () -> Unit,
