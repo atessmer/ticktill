@@ -2,6 +2,7 @@ package com.atessmer.ticktill.widget
 
 import android.app.Activity
 import android.appwidget.AppWidgetManager
+import android.content.ClipData
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -13,8 +14,8 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
-import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -360,7 +361,8 @@ private fun ColorPickerDialog(
 
 @Composable
 private fun ColorHexInput(color: Color, onColorChange: (Color) -> Unit) {
-    val clipboard = LocalClipboardManager.current
+    val clipboard = LocalClipboard.current
+    val coroutineScope = rememberCoroutineScope()
     var hexValue by remember { mutableStateOf(color.toRgbaHex()) }
     LaunchedEffect(color) { hexValue = color.toRgbaHex() }
 
@@ -375,7 +377,13 @@ private fun ColorHexInput(color: Color, onColorChange: (Color) -> Unit) {
             singleLine = true,
             modifier = Modifier.weight(1f)
         )
-        TextButton(onClick = { clipboard.setText(AnnotatedString(color.toRgbaHex())) }) {
+        TextButton(onClick = {
+            coroutineScope.launch {
+                clipboard.setClipEntry(
+                    ClipEntry(ClipData.newPlainText("RGBA color", color.toRgbaHex()))
+                )
+            }
+        }) {
             Text("Copy")
         }
     }

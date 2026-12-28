@@ -26,18 +26,18 @@ abstract class AppDatabase : RoomDatabase() {
             }
 
         private val MIGRATION_1_2 = object : Migration(1, 2) {
-            override fun migrate(database: SupportSQLiteDatabase) {
-                database.execSQL("ALTER TABLE countdowns ADD COLUMN countUp INTEGER NOT NULL DEFAULT 0")
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE countdowns ADD COLUMN countUp INTEGER NOT NULL DEFAULT 0")
             }
         }
 
         private val MIGRATION_2_4 = object : Migration(2, 4) {
-            override fun migrate(database: SupportSQLiteDatabase) = Unit
+            override fun migrate(db: SupportSQLiteDatabase) = Unit
         }
 
         private val MIGRATION_3_4 = object : Migration(3, 4) {
-            override fun migrate(database: SupportSQLiteDatabase) {
-                database.execSQL("DROP TABLE IF EXISTS legacy_countdown_imports")
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("DROP TABLE IF EXISTS legacy_countdown_imports")
             }
         }
     }
