@@ -15,13 +15,14 @@ The Gradle wrapper downloads and uses Gradle 9.6.0 automatically.
 From the repository root, run:
 
 ```sh
+# Debug APK
 ./gradlew :app:assembleDebug
-./gradlew :app:assembleRelease
+
+# Release AAB for publishing to Play Store
+printf "Keystore password: " && read -s ANDROID_KEYSTORE_PASS && echo "" && ANDROID_KEYSTORE_PASS="$ANDROID_KEYSTORE_PASS" ./gradlew :app:bundleRelease; unset ANDROID_KEYSTORE_PASS
 ```
 
 The APKs are written to:
 
 - Debug: `app/build/outputs/apk/debug/app-debug.apk`
-- Release: `app/build/outputs/apk/release/app-release-unsigned.apk`
-
-The release build is unsigned. Configure release signing before distributing it.
+- Release: `app/build/outputs/bundle/release/app-release.aab`

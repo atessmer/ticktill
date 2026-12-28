@@ -1,3 +1,5 @@
+import java.io.Console
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
@@ -27,6 +29,39 @@ android {
     }
     buildFeatures {
         compose = true
+    }
+
+    signingConfigs {
+        create("release") {
+            storeFile = file("${System.getProperty("user.home")}/.android/keystores/upload.jks")
+            keyAlias = "upload"
+
+            // Check environment variable first, otherwise prompt securely in terminal
+            val password = System.getenv("ANDROID_KEYSTORE_PASS") ?: run {
+                val console: Console? = System.console()
+                if (console != null) {
+                    String(console.readPassword("Enter Keystore Password: "))
+                } else {
+                    "" // Fallback if running inside an IDE sync without a terminal
+                }
+            }
+
+            storePassword = password
+            keyPassword = password
+        }
+    }
+
+    buildTypes {
+        getByName("release") {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
+            // Attach the signing config to your release build
+            signingConfig = signingConfigs.getByName("release")
+        }
     }
 }
 
