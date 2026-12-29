@@ -222,10 +222,11 @@ private fun CountdownWidgetContent(
                     )
                 )
                 Text(
-                    text = if (widgetSize.width < FULL_TIME_MIN_WIDTH_DP.dp) {
-                        "${breakdown.days}d ${breakdown.hours}h"
-                    } else {
-                        "${breakdown.days}d ${breakdown.hours}h ${breakdown.minutes}m"
+                    text = when {
+                        widgetSize.width >= FULL_TIME_MIN_WIDTH_DP.dp ->
+                            "${breakdown.days}d ${breakdown.hours}h ${breakdown.minutes}m"
+                        breakdown.days > 0 -> "${breakdown.days}d ${breakdown.hours}h"
+                        else -> "${breakdown.hours}h ${breakdown.minutes}m"
                     },
                     maxLines = 1,
                     style = TextStyle(
