@@ -29,6 +29,20 @@ data class CountdownStatus(
 
 object CountdownCalculator {
 
+    fun countActiveCalendarDays(
+        fromDate: LocalDate,
+        toDate: LocalDate,
+        entity: CountdownEntity
+    ): Long {
+        var activeDays = 0L
+        var currentDate = fromDate.plusDays(1)
+        while (!currentDate.isAfter(toDate)) {
+            if (!isDateSkipped(currentDate, entity)) activeDays++
+            currentDate = currentDate.plusDays(1)
+        }
+        return activeDays
+    }
+
     fun calculate(entity: CountdownEntity, now: LocalDateTime = LocalDateTime.now()): CountdownStatus {
         val start = entity.startDateTime
         if (entity.countUp) {

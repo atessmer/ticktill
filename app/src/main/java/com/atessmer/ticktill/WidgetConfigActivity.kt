@@ -19,6 +19,8 @@ import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDownward
+import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.runtime.*
@@ -70,6 +72,9 @@ class WidgetConfigActivity : ComponentActivity() {
             var selectedId by remember { mutableStateOf(existingConfig?.countdownId) }
             var editingCountdown by remember { mutableStateOf<com.atessmer.ticktill.data.CountdownEntity?>(null) }
             var excludeSkipped by remember { mutableStateOf(existingConfig?.excludeSkippedDays ?: true) }
+            var timeRounding by remember {
+                mutableStateOf(existingConfig?.timeRounding ?: WidgetTimeRounding.AT_MIDNIGHT)
+            }
             var selectedAccentColor by remember {
                 mutableStateOf(existingConfig?.colorArgb?.let(::Color) ?: Color(0xFF264653))
             }
@@ -146,11 +151,12 @@ class WidgetConfigActivity : ComponentActivity() {
                                         this@WidgetConfigActivity,
                                         appWidgetId,
                                         WidgetConfig(
-                                            id,
-                                            excludeSkipped,
-                                            selectedAccentColor.toArgb(),
-                                            selectedBackgroundColor.toArgb(),
-                                            selectedTextColor.toArgb()
+                                            countdownId = id,
+                                            excludeSkippedDays = excludeSkipped,
+                                            timeRounding = timeRounding,
+                                            colorArgb = selectedAccentColor.toArgb(),
+                                            backgroundColorArgb = selectedBackgroundColor.toArgb(),
+                                            textColorArgb = selectedTextColor.toArgb()
                                         )
                                     )
                                     lifecycleScope.launch {
@@ -240,6 +246,47 @@ class WidgetConfigActivity : ComponentActivity() {
                                         ),
                                     ) {
                                         Text(title)
+                                    }
+                                }
+                            }
+                        }
+
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(
+                                "Truncated Time:",
+                                style = MaterialTheme.typography.labelMedium
+                            )
+                            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                                listOf(
+                                    Triple("Round Down", WidgetTimeRounding.ROUND_DOWN, Icons.Default.ArrowDownward),
+                                    Triple("@ Midnight", WidgetTimeRounding.AT_MIDNIGHT, null),
+                                    Triple("Round Up", WidgetTimeRounding.ROUND_UP, Icons.Default.ArrowUpward),
+                                ).forEachIndexed { index, (title, rounding, icon) ->
+                                    SegmentedButton(
+                                        selected = timeRounding == rounding,
+                                        onClick = { timeRounding = rounding },
+                                        shape = SegmentedButtonDefaults.itemShape(index, 3),
+                                        icon = {},
+                                        colors = SegmentedButtonDefaults.colors(
+                                            activeContainerColor = MaterialTheme.colorScheme.primary,
+                                            activeContentColor = MaterialTheme.colorScheme.secondary,
+                                            activeBorderColor = MaterialTheme.colorScheme.primary,
+                                            inactiveContainerColor = Color.Transparent,
+                                            inactiveContentColor = MaterialTheme.colorScheme.primary,
+                                            inactiveBorderColor = MaterialTheme.colorScheme.primary,
+                                        ),
+                                    ) {
+                                        if (icon == null) {
+                                            Text(title)
+                                        } else {
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                            ) {
+                                                Text("Round")
+                                                Icon(icon, contentDescription = title)
+                                            }
+                                        }
                                     }
                                 }
                             }

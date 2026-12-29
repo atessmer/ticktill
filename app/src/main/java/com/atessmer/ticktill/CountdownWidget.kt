@@ -47,6 +47,9 @@ import com.atessmer.ticktill.R
 import com.atessmer.ticktill.data.AppDatabase
 import com.atessmer.ticktill.domain.CountdownCalculator
 import com.atessmer.ticktill.domain.CountdownStatus
+import com.atessmer.ticktill.domain.TimeBreakdown
+import java.time.LocalDateTime
+import java.time.temporal.ChronoUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.max
@@ -56,6 +59,65 @@ private const val WIDE_MIN_WIDTH_DP = 130
 private const val FULL_TIME_MIN_WIDTH_DP = 200
 private const val MAX_BITMAP_DIMENSION_PX = 1024f
 private val widgetRevisionKey = longPreferencesKey("widget_revision")
+
+private fun formatWidgetTime(
+    breakdown: TimeBreakdown,
+    isWide: Boolean,
+    isFull: Boolean,
+    timeRounding: WidgetTimeRounding,
+    calendarDays: Long
+): String {
+    val totalSeconds = breakdown.totalDuration.seconds.coerceAtLeast(0)
+    fun roundedSeconds(unitSeconds: Long): Long {
+        val wholeUnits = totalSeconds / unitSeconds
+        val remainder = totalSeconds % unitSeconds
+        val roundUp = timeRounding == WidgetTimeRounding.ROUND_UP
+        return (wholeUnits + if (roundUp && remainder > 0) 1 else 0) * unitSeconds
+    }
+
+    if (!isWide) {
+        val days = if (timeRounding == WidgetTimeRounding.AT_MIDNIGHT) {
+            calendarDays
+        } else {
+            roundedSeconds(86_400) / 86_400
+        }
+        return "$days"
+    }
+
+    if (isFull) {
+        if (timeRounding == WidgetTimeRounding.AT_MIDNIGHT) {
+            val hours = (totalSeconds % 86_400) / 3_600
+            val minutes = (totalSeconds % 3_600) / 60
+            return "${calendarDays}d ${hours}h ${minutes}m"
+        }
+        val totalMinutes = roundedSeconds(60) / 60
+        val days = totalMinutes / 1_440
+        val hours = (totalMinutes % 1_440) / 60
+        val minutes = totalMinutes % 60
+        return "${days}d ${hours}h ${minutes}m"
+    }
+
+    val displayedDays = if (timeRounding == WidgetTimeRounding.AT_MIDNIGHT) {
+        calendarDays
+    } else {
+        breakdown.days
+    }
+    if (displayedDays > 0) {
+        if (timeRounding == WidgetTimeRounding.AT_MIDNIGHT) {
+            val hours = (totalSeconds % 86_400) / 3_600
+            return "${displayedDays}d ${hours}h"
+        }
+        val totalHours = roundedSeconds(3_600) / 3_600
+        val days = totalHours / 24
+        val hours = totalHours % 24
+        return "${days}d ${hours}h"
+    }
+
+    val totalMinutes = roundedSeconds(60) / 60
+    val hours = totalMinutes / 60
+    val minutes = totalMinutes % 60
+    return "${hours}h ${minutes}m"
+}
 
 private val glanceWidget = CountdownGlanceWidget()
 
@@ -100,7 +162,8 @@ class CountdownGlanceWidget : GlanceAppWidget() {
 private data class CountdownWidgetData(
     val config: WidgetConfig?,
     val name: String?,
-    val status: CountdownStatus?
+    val status: CountdownStatus?,
+    val calendarDays: Long
 )
 
 private suspend fun loadWidgetData(context: Context, appWidgetId: Int): CountdownWidgetData {
@@ -110,10 +173,20 @@ private suspend fun loadWidgetData(context: Context, appWidgetId: Int): Countdow
             AppDatabase.getInstance(context).countdownDao().getCountdownById(it.countdownId)
         }
     }
+    val now = LocalDateTime.now()
     return CountdownWidgetData(
         config = config,
         name = entity?.name,
-        status = entity?.let { CountdownCalculator.calculate(it) }
+        status = entity?.let { CountdownCalculator.calculate(it, now) },
+        calendarDays = entity?.let {
+            val from = if (it.countUp) it.startDateTime.toLocalDate() else now.toLocalDate()
+            val to = if (it.countUp) now.toLocalDate() else it.endDateTime.toLocalDate()
+            if (config.excludeSkippedDays) {
+                CountdownCalculator.countActiveCalendarDays(from, to, it)
+            } else {
+                ChronoUnit.DAYS.between(from, to).coerceAtLeast(0)
+            }
+        } ?: 0L
     )
 }
 
@@ -222,12 +295,13 @@ private fun CountdownWidgetContent(
                     )
                 )
                 Text(
-                    text = when {
-                        widgetSize.width >= FULL_TIME_MIN_WIDTH_DP.dp ->
-                            "${breakdown.days}d ${breakdown.hours}h ${breakdown.minutes}m"
-                        breakdown.days > 0 -> "${breakdown.days}d ${breakdown.hours}h"
-                        else -> "${breakdown.hours}h ${breakdown.minutes}m"
-                    },
+                    text = formatWidgetTime(
+                        breakdown = breakdown,
+                        isWide = isWide,
+                        isFull = widgetSize.width >= FULL_TIME_MIN_WIDTH_DP.dp,
+                        timeRounding = config.timeRounding,
+                        calendarDays = widgetData.calendarDays
+                    ),
                     maxLines = 1,
                     style = TextStyle(
                         color = ColorProvider(Color(config.colorArgb)),
@@ -239,7 +313,13 @@ private fun CountdownWidgetContent(
             }
         } else {
             Text(
-                text = breakdown.days.toString(),
+                text = formatWidgetTime(
+                    breakdown = breakdown,
+                    isWide = false,
+                    isFull = false,
+                    timeRounding = config.timeRounding,
+                    calendarDays = widgetData.calendarDays
+                ),
                 maxLines = 1,
                 style = TextStyle(
                     color = ColorProvider(Color(config.colorArgb)),
