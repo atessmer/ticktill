@@ -218,42 +218,62 @@ class WidgetConfigActivity : ComponentActivity() {
                             }
                         }
 
-                        FilterChip(
-                            selected = excludeSkipped,
-                            onClick = { excludeSkipped = !excludeSkipped },
-                            label = { Text("Exclude Skipped Days") },
-                            colors = FilterChipDefaults.filterChipColors(
-                                containerColor = MaterialTheme.colorScheme.surface,
-                                labelColor = MaterialTheme.colorScheme.primary,
-                                selectedContainerColor = MaterialTheme.colorScheme.primary,
-                                selectedLabelColor = MaterialTheme.colorScheme.secondary
-                            ),
-                        )
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceEvenly
-                        ) {
-                            ColorPickerSetting(
-                                modifier = Modifier.weight(1f),
-                                title = "Accent",
-                                color = selectedAccentColor,
-                                onColorSelected = { selectedAccentColor = it }
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(
+                                "Skipped Days:",
+                                style = MaterialTheme.typography.labelMedium
                             )
-                            ColorPickerSetting(
-                                modifier = Modifier.weight(1f),
-                                title = "Background",
-                                color = selectedBackgroundColor,
-                                onColorSelected = { selectedBackgroundColor = it }
-                            )
-                            ColorPickerSetting(
-                                modifier = Modifier.weight(1f),
-                                title = "Label Text",
-                                color = selectedTextColor,
-                                onColorSelected = { selectedTextColor = it }
-                            )
+                            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                                listOf("Exclude", "Include").forEachIndexed { index, title ->
+                                    SegmentedButton(
+                                        selected = excludeSkipped == (index == 0),
+                                        onClick = { excludeSkipped = index == 0 },
+                                        shape = SegmentedButtonDefaults.itemShape(index, 2),
+                                        icon = {},
+                                        colors = SegmentedButtonDefaults.colors(
+                                            activeContainerColor = MaterialTheme.colorScheme.primary,
+                                            activeContentColor = MaterialTheme.colorScheme.secondary,
+                                            activeBorderColor = MaterialTheme.colorScheme.primary,
+                                            inactiveContainerColor = Color.Transparent,
+                                            inactiveContentColor = MaterialTheme.colorScheme.primary,
+                                            inactiveBorderColor = MaterialTheme.colorScheme.primary,
+                                        ),
+                                    ) {
+                                        Text(title)
+                                    }
+                                }
+                            }
                         }
 
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(
+                                "Style:",
+                                style = MaterialTheme.typography.labelMedium
+                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceEvenly
+                            ) {
+                                ColorPickerSetting(
+                                    modifier = Modifier.weight(1f),
+                                    title = "Accent",
+                                    color = selectedAccentColor,
+                                    onColorSelected = { selectedAccentColor = it }
+                                )
+                                ColorPickerSetting(
+                                    modifier = Modifier.weight(1f),
+                                    title = "Background",
+                                    color = selectedBackgroundColor,
+                                    onColorSelected = { selectedBackgroundColor = it }
+                                )
+                                ColorPickerSetting(
+                                    modifier = Modifier.weight(1f),
+                                    title = "Label Text",
+                                    color = selectedTextColor,
+                                    onColorSelected = { selectedTextColor = it }
+                                )
+                            }
+                        }
                     }
                 }
             }
