@@ -1,15 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:label="@string/countdown_widget_1x1"
     android:minWidth="40dp"
     android:minHeight="40dp"
     android:targetCellWidth="1"
     android:targetCellHeight="1"
-    android:minResizeWidth="40dp"
-    android:minResizeHeight="40dp"
-    android:maxResizeWidth="500dp"
-    android:maxResizeHeight="40dp"
-    android:resizeMode="horizontal"
+    android:resizeMode="none"
     android:widgetCategory="home_screen"
     android:configure="com.atessmer.ticktill.widget.WidgetConfigActivity"
     android:updatePeriodMillis="3600000"
-    android:initialLayout="@layout/countdown_widget_compact" />
+    android:initialLayout="@layout/countdown_widget_compact"
+    android:previewLayout="@layout/countdown_widget_preview_1x1" />

@@ -332,7 +332,7 @@ private fun CountdownWidgetContent(
     }
 }
 
-class CountdownWidgetReceiver : GlanceAppWidgetReceiver() {
+abstract class CountdownWidgetReceiverBase : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = glanceWidget
 
     override fun onDeleted(context: Context, appWidgetIds: IntArray) {
@@ -340,3 +340,9 @@ class CountdownWidgetReceiver : GlanceAppWidgetReceiver() {
         appWidgetIds.forEach { WidgetPrefs.deleteConfig(context, it) }
     }
 }
+
+class CountdownWidgetReceiver : CountdownWidgetReceiverBase()
+
+class CountdownWidget2Receiver : CountdownWidgetReceiverBase()
+
+class CountdownWidget3Receiver : CountdownWidgetReceiverBase()
