@@ -26,3 +26,9 @@ The APKs are written to:
 
 - Debug: `app/build/outputs/apk/debug/app-debug.apk`
 - Release: `app/build/outputs/bundle/release/app-release.aab`
+
+## Versioning
+
+`versionName` uses the format `<major>.<minor>.<patch>`, with each component represented by three digits when forming `versionCode`. `versionCode` is the concatenation of the three components with leading zeros removed. For example, `versionName` `0.1.0` corresponds to `versionCode` `1000`.
+
+Keep `versionCode` and `versionName` in sync when updating the app version.
