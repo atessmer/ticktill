@@ -32,3 +32,21 @@ The APKs are written to:
 `versionName` uses the format `<major>.<minor>.<patch>`, with each component represented by three digits when forming `versionCode`. `versionCode` is the concatenation of the three components with leading zeros removed. For example, `versionName` `0.1.0` corresponds to `versionCode` `1000`.
 
 Keep `versionCode` and `versionName` in sync when updating the app version.
+
+## ADB data transfer
+
+Export and import countdowns through the ADB shell. The receiver requires Android's `DUMP` permission, which the ADB shell holds; ordinary apps cannot invoke it. Exports are JSON files in app-specific external storage; imports only run when the database is empty.
+
+```sh
+TRANSFER_FILE=/sdcard/Android/data/com.atessmer.ticktill/files/adb-transfer/countdowns.json
+
+# Export countdowns from the device
+adb shell am broadcast -W -n com.atessmer.ticktill/.AdbDataTransferReceiver \
+  -a com.atessmer.ticktill.action.ADB_EXPORT
+adb pull "$TRANSFER_FILE" ./countdowns.json
+
+# Import into an empty app database
+adb push ./countdowns.json "$TRANSFER_FILE"
+adb shell am broadcast -W -n com.atessmer.ticktill/.AdbDataTransferReceiver \
+  -a com.atessmer.ticktill.action.ADB_IMPORT
+```
