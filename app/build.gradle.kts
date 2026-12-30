@@ -53,6 +53,9 @@ android {
 
     buildTypes {
         getByName("release") {
+            ndk {
+                debugSymbolLevel = "FULL"
+            }
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
