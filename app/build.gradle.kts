@@ -19,8 +19,8 @@ android {
         applicationId = "com.atessmer.ticktill"
         minSdk = 24
         targetSdk = 36
-        versionCode = 1004
-        versionName = "0.1.4"
+        versionCode = 1000000
+        versionName = "1.0.0"
     }
 
     compileOptions {
