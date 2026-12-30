@@ -40,15 +40,16 @@ Export and import countdowns through the ADB shell. The receiver requires Androi
 ```sh
 APP_ID=com.atessmer.ticktill.debug # Use com.atessmer.ticktill for the Play Store build
 TRANSFER_FILE="/sdcard/Android/data/$APP_ID/files/adb-transfer/countdowns.json"
+TRANSFER_RECEIVER="$APP_ID/com.atessmer.ticktill.AdbDataTransferReceiver"
 
 # Export countdowns from the device
-adb shell am broadcast -W -n "$APP_ID/.AdbDataTransferReceiver" \
+adb shell am broadcast -W -n "$TRANSFER_RECEIVER" \
   -a com.atessmer.ticktill.action.ADB_EXPORT
 adb pull "$TRANSFER_FILE" ./countdowns.json
 
 # Import into an empty app database
 adb shell mkdir -p "$(dirname "$TRANSFER_FILE")"
 adb push ./countdowns.json "$TRANSFER_FILE"
-adb shell am broadcast -W -n "$APP_ID/.AdbDataTransferReceiver" \
+adb shell am broadcast -W -n "$TRANSFER_RECEIVER" \
   -a com.atessmer.ticktill.action.ADB_IMPORT
 ```
